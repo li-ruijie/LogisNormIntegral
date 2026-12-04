@@ -50,7 +50,7 @@
 ##   I(eta, v) = E_M[Lambda(eta + b M)]
 ##             = sum_i w_i * Phi(s_i * eta / sqrt(1 + s_i^2 * v)),   M ~ N(., v/b^2),
 ## using the certified strict K = 11 constants from the package accessors
-## minimax_weights(11L) / minimax_scales(11L). Using K = 22 (the package default)
+## minimax_weights(11L) / minimax_scales(11L). Using K = 24 (the package default)
 ## changes no reported figure, the inner-integral error being bounded by
 ## Delta_K^* <= 1.3e-11, far below QB sampling resolution.
 ##

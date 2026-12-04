@@ -5,14 +5,13 @@
 \alias{minimax_constants}
 \title{Certified minimax constants for the logistic-normal integral}
 \format{
-List of 16: \code{K1}--\code{K11} (strict positive certs), \code{K14}--\code{K17} (relaxed BA-certs), and
-\code{K22} (signed frontier).
+List of 30: \code{K1}--\code{K30} (strict positive certs).
 }
 \usage{
 minimax_constants
 }
 \description{
-A list of length 16. Elements \verb{K1, ..., K11} (strict positive certs) each have three fields:
+A list of length 30. Elements \verb{K1, ..., K30} (strict positive certs) each have three fields:
 \itemize{
 \item \code{K}: integer, the mixture order.
 \item \code{weights}: numeric vector of length K (sums to 1, all positive).
@@ -32,15 +31,18 @@ K = 1..8 solves reproduce the published values of Monahan & Stefanski
 K = 9 and K = 10 solves are seeded by CMA-ES + Remez and by
 perturbed-reference iterated Remez respectively.
 
-Element \code{K22} is the certified \emph{signed} frontier (best certified bound,
-\eqn{\Delta \le 3.605 \times 10^{-15}}). It adds fields \code{signed = TRUE},
-\code{sum_abs_weights} (\eqn{\sum_i |w_i| \approx 1.024}, the evaluation-conditioning number),
-and \code{cert_form}, and its \code{weights} include one negative atom while \eqn{\sum_i w_i = 1} still
-holds.
+For K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
+same four certification criteria, with all weights positive, distinct
+scales, a strict improvement on every lower order, and strict
+equioscillation at 2K points. Each order is extrapolated from the three
+orders below it and solved by Remez exchange with an exact-Jacobian Newton
+step at 160 or more digits, then confirmed by the same 100-digit Newton
+equioscillation solve (\code{mp.dps = 115}), all in Python mpmath.
 
-Elements \code{K14} to \code{K17} are the relaxed Bernstein--Akhiezer (BA) certs of the positive class,
-all weights > 0, with K14, K15, and K16 BA-(K+1) and K17 BA-K. They add \code{signed = FALSE} and
-\code{cert_form}.
+The weights and scales stored here are the doubles nearest to the 100-digit
+decimals of \code{inst/certs/minimax_kNN.csv}, converted through 512-bit MPFR
+values (R package Rmpfr) when the data are built, since \code{as.numeric()} does
+not round a string of 100 digits correctly.
 }
 \seealso{
 \link{minimax_delta}, \link{phi_minimax_mixture}, \link{logistic_normal_integral}

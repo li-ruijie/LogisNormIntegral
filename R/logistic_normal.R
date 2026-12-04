@@ -11,51 +11,94 @@
 #'    crossover variance v ~ 6.0), which can destabilise confidence-interval bounds.
 #'
 #' 2. **Uniform Minimax Normal Scale Mixture**: A K-term minimax mixture
-#'    (Monahan & Stefanski 1992, certified in this project for the strict
-#'    K = 1, ..., 11, the relaxed Bernstein-Akhiezer K = 14, ..., 17, and the
-#'    signed K = 22 frontier)
-#'    gives a uniform absolute error <= Delta_K* across the entire parameter space.
+#'    (Monahan & Stefanski 1992, certified in this project for every
+#'    K = 1, ..., 30)
+#'    gives a uniform absolute error <= Delta_K* across the entire parameter space
+#'    in exact arithmetic, and the returned double adds a proved rounding error
+#'    of at most \eqn{2^{-54} + 1.74 \times 10^{-18}} to it.
 #'    For K = 1, ..., 11 these are the certified global minimax, proved to
 #'    equioscillate at 2K points and to be the unique global minimiser via the
-#'    varisolvency of the mixture family (see the package vignette). Monahan &
-#'    Stefanski conjectured the equioscillation and computed the K <= 8 values
-#'    numerically. The error bound Delta_K* is a verified property of the shipped
-#'    mixture, independent of the optimality claim.
+#'    varisolvency of the mixture family (see the package vignette). For
+#'    K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
+#'    same four certification criteria, with all weights positive, distinct
+#'    scales, a strict improvement on every lower order, and strict
+#'    equioscillation at 2K points. Monahan & Stefanski conjectured the
+#'    equioscillation and computed the K <= 8 values numerically. The error
+#'    bound Delta_K* is a verified property of the shipped mixture, independent
+#'    of the optimality claim.
 #'
 #' @details
-#' The certified minimax errors (Delta_K*) are:
-#' \tabular{ll}{
-#'   K = 1 \tab 9.46e-3 \cr
-#'   K = 2 \tab 5.10e-4 \cr
-#'   K = 3 \tab 4.36e-5 \cr
-#'   K = 4 \tab 4.72e-6 \cr
-#'   K = 5 \tab 5.95e-7 \cr
-#'   K = 6 \tab 8.39e-8 \cr
-#'   K = 7 \tab 1.29e-8 \cr
-#'   K = 8 \tab 2.11e-9 \cr
-#'   K = 9 \tab 3.66e-10 \cr
-#'   K = 10 \tab 6.65e-11 \cr
-#'   K = 11 \tab 1.26e-11 \cr
-#'   K = 14 (BA-(K+1) cert) \tab 7.23e-12 \cr
-#'   K = 15 (BA-(K+1) cert) \tab 7.21e-12 \cr
-#'   K = 16 (BA-(K+1) cert) \tab 4.07e-12 \cr
-#'   K = 17 (BA-K cert) \tab 2.54e-12 \cr
-#'   K = 22 (signed frontier) \tab 3.60e-15
+#' The certified minimax errors (Delta_K*) are bounded as follows, each entry
+#' being the stored bound rounded up at the fourth significant figure:
+#' \tabular{llllll}{
+#'   K = 1 \tab 9.458e-3 \tab K = 11 \tab 1.259e-11 \tab K = 21 \tab 3.222e-18 \cr
+#'   K = 2 \tab 5.102e-4 \tab K = 12 \tab 2.469e-12 \tab K = 22 \tab 7.819e-19 \cr
+#'   K = 3 \tab 4.356e-5 \tab K = 13 \tab 4.998e-13 \tab K = 23 \tab 1.924e-19 \cr
+#'   K = 4 \tab 4.717e-6 \tab K = 14 \tab 1.041e-13 \tab K = 24 \tab 4.795e-20 \cr
+#'   K = 5 \tab 5.953e-7 \tab K = 15 \tab 2.223e-14 \tab K = 25 \tab 1.210e-20 \cr
+#'   K = 6 \tab 8.388e-8 \tab K = 16 \tab 4.858e-15 \tab K = 26 \tab 3.086e-21 \cr
+#'   K = 7 \tab 1.286e-8 \tab K = 17 \tab 1.085e-15 \tab K = 27 \tab 7.960e-22 \cr
+#'   K = 8 \tab 2.109e-9 \tab K = 18 \tab 2.468e-16 \tab K = 28 \tab 2.075e-22 \cr
+#'   K = 9 \tab 3.657e-10 \tab K = 19 \tab 5.716e-17 \tab K = 29 \tab 5.459e-23 \cr
+#'   K = 10 \tab 6.647e-11 \tab K = 20 \tab 1.347e-17 \tab K = 30 \tab 1.450e-23
 #' }
-#' The K = 14, ..., 17 entries are relaxed Bernstein-Akhiezer certificates of
-#' the positive class, verified bounds on the shipped mixtures rather than
-#' proved global minimax values.
-#' The K = 22 entry is the best certified bound, in the signed class
-#' (\eqn{\sum_i w_i = 1} with one negative atom). See `minimax_constants$K22`.
-#' This table is shown to three significant figures, while `minimax_error()` returns
-#' the certified value at full double precision. Evaluating the mixture in
-#' double-precision arithmetic adds rounding at the level of machine epsilon,
-#' which sits far below every tabulated bound for \eqn{K \le 17}. At the signed
-#' K = 22 frontier the accumulated evaluation noise is about one eighth of the
-#' bound, so a double-precision evaluation can exceed it by a few times
-#' \eqn{10^{-16}} while the exact error stays below it.
+#' Each bound is the supremum over the real line of the error of the shipped
+#' decimal constants, rounded up at its last stored digit and verified in
+#' multiple-precision arithmetic (Python mpmath at 140 digits), and
+#' `minimax_error()` returns it at full double precision.
+#' The default order is 24, the lowest whose bound lies below
+#' \eqn{2^{-64} \approx 5.42 \times 10^{-20}}. Each bound holds for the mixture
+#' of the stored decimal constants in exact arithmetic. The bound on the double
+#' that the functions return is given in the next section.
 #' See `vignette("certified-minimax")` for the equioscillation, local-minimality,
 #' and global-uniqueness (varisolvency) results.
+#'
+#' Every function that takes an order `K` accepts a single whole number of at
+#' least 1. A whole number above 30 is set to 30 with a warning, since 30 is
+#' the highest order shipped and the rounding of the returned double exceeds
+#' \eqn{\Delta_K^\star} from K = 20 on.
+#'
+#' @section Accuracy of the returned double:
+#' The value returned by [logistic_normal_integral()] and
+#' [phi_minimax_mixture()] is within
+#' \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral (of
+#' \eqn{\Lambda(z)} for [phi_minimax_mixture()]), the number that
+#' `minimax_error(K, rounding = TRUE)` returns. This total is at
+#' most \eqn{5.73 \times 10^{-17}} at the default order K = 24, and the
+#' guarantee holds for finite arguments with \eqn{|\eta| \le 2^{500}} and
+#' \eqn{0 \le v \le 2^{500}}.
+#'
+#' The mixture is evaluated in double-double arithmetic, every intermediate
+#' quantity being carried as the unevaluated sum of two doubles, with the normal
+#' distribution function rebuilt from a table of \eqn{\Phi} at the multiples of
+#' 1/64 in \eqn{[-9, 0]} and a Taylor increment, and the sum is rounded to a
+#' double once. On the range above, the returned double is within
+#' \eqn{\min(2^{-53} m, 2^{-54}) + 2^{-59}} of the value \eqn{m} of the mixture
+#' of the stored 100-digit constants. The proof of this bound assumes IEEE 754
+#' double arithmetic with rounding to nearest, no wider intermediate precision,
+#' and no fusing of a multiplication with an addition, and it assumes nothing
+#' about `pnorm()`. The evaluation runs in compiled code whose source forbids
+#' such fusing. When the package is loaded, that code is checked against stored
+#' reference values, and if the check fails an R implementation of the same
+#' operations runs in its place, more slowly and with the same bound, and a
+#' startup message says so. Here
+#' \eqn{2^{-54} \approx 5.55 \times 10^{-17}} is the rounding of a number in
+#' \eqn{[1/2, 1)} to a double, which no double-precision result can avoid, and
+#' \eqn{2^{-59} < 1.74 \times 10^{-18}} bounds all the arithmetic before it. The
+#' total bound is at most \eqn{1.15 \times 10^{-16}} at K = 19,
+#' \eqn{7.08 \times 10^{-17}} at K = 20, and \eqn{5.81 \times 10^{-17}} at
+#' K = 22, and it lies below \eqn{10^{-16}} exactly for K = 20, ..., 30. From
+#' K = 20 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
+#' constants and the table that the proof relies on are shipped as exact text
+#' in `inst/certs/dd_constants.csv` and `inst/certs/phi_table.csv`, and the
+#' proof is given in the accompanying paper.
+#'
+#' Outside that range (a non-finite argument, \eqn{|\eta| > 2^{500}},
+#' \eqn{v > 2^{500}}, or \eqn{v < 0}) the functions return the sum of the
+#' products \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})} formed in double
+#' precision with `pnorm()`,
+#' reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
+#' is proved for that value.
 #'
 #' @return For `phi_minimax_mixture()` / `logistic_normal_integral()`: the
 #'   approximated integral value. For accessors: the underlying certified
@@ -63,34 +106,62 @@
 #'   tilted evaluation.
 NULL
 
+# The one check of the order K, shared by every function that takes it. K must
+# be a single finite whole number of at least 1, of type integer or double, so
+# 2, 2L, and 2.0 pass and are returned as 2L. Anything else stops, including
+# 2.5, which as.integer() alone would truncate to 2 without a warning. A whole
+# number above 30 is set to 30 with a warning, since 30 is the highest order
+# shipped and the rounding of the returned double exceeds the bound of every
+# order from 20 on.
+.check_order <- function(K) {
+  if (!is.numeric(K) || length(K) != 1L || !is.finite(K) || K != round(K) ||
+      K < 1) {
+    stop("K must be a single whole number of at least 1, and got ",
+         paste(deparse(K), collapse = " "), ".", call. = FALSE)
+  }
+  if (K > 30) {
+    warning("K = ", format(K), " is above 30, the highest order available, ",
+            "and K = 30 is used. A higher order cannot improve a ",
+            "double-precision result.", call. = FALSE)
+    return(30L)
+  }
+  as.integer(K)
+}
+
 #' Evaluate the certified K-term minimax mixture CDF approximation
 #'
 #' Computes \eqn{f^\star(z) = \sum_i w_i^\star \Phi(s_i^\star z)} using the
-#' certified weights and scales for \eqn{K \in \{1, \ldots, 11\}} (strict), the relaxed
-#' Bernstein-Akhiezer certs at K = 14, ..., 17, or the signed
-#' frontier at K = 22 (the best certified bound, \eqn{\Delta \le 3.605 \times 10^{-15}}).
+#' certified weights and scales for \eqn{K \in \{1, \ldots, 30\}}, every order
+#' a strict certificate. The default order 24 has the bound
+#' \eqn{\Delta \le 4.795 \times 10^{-20}}.
+#'
+#' The sum is evaluated in double-double arithmetic and rounded to a double
+#' once. For finite `z` with \eqn{|z| \le 2^{500}} the returned value is within
+#' \eqn{2^{-54} + 1.74 \times 10^{-18}} of the mixture of the stored constants,
+#' by a proof that rests on IEEE double arithmetic alone, and so within
+#' `minimax_error(K, rounding = TRUE)` of the logistic distribution function
+#' \eqn{\Lambda(z)}. The section on the returned double in [logistic_normal]
+#' gives the details.
 #'
 #' @param z Numeric (scalar or vector) argument.
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed
-#'   frontier), giving the approximation order. Default 22 (signed frontier, the
-#'   lowest certified error).
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24, the lowest order whose
+#'   certified bound lies below \eqn{2^{-64}}.
+#' @param method `"double-double"`, the default, evaluates the mixture in
+#'   double-double arithmetic, with the proved rounding bound described above.
+#'   `"direct"` forms the sum of `w * pnorm()` in double precision at
+#'   \eqn{-|z|} and reflects it. It carries no proved rounding bound. Measured
+#'   against 256-bit values at 24,000 arguments, it was up to
+#'   \eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
+#'   `minimax_error(K, rounding = TRUE)` does not apply to it.
 #' @return The mixture CDF evaluated at z.
 #' @export
 #' @examples
 #' phi_minimax_mixture(0, K = 8)      # ~ 0.5
 #' phi_minimax_mixture(2, K = 10)     # close to Lambda(2) = 1/(1+exp(-2))
-phi_minimax_mixture <- function(z, K = 22L) {
-  K <- as.integer(K)
-  if (!(K %in% c(1:11, 14L, 15L, 16L, 17L, 22L))) {
-    stop("K must be 1..11 (strict certified), 14..17 (BA-cert), or 22 (certified signed frontier).")
-  }
-  w <- minimax_weights(K)
-  s <- minimax_scales(K)
-  result <- numeric(length(z))
-  for (i in seq_len(K)) {
-    result <- result + w[i] * stats::pnorm(s[i] * z)
-  }
-  result
+phi_minimax_mixture <- function(z, K = 24L, method = c("double-double", "direct")) {
+  K <- .check_order(K)
+  .mixture_value(z, 0, K, match.arg(method))
 }
 
 #' Evaluate the logistic-normal integral via the certified minimax mixture
@@ -99,36 +170,60 @@ phi_minimax_mixture <- function(z, K = 22L) {
 #' \deqn{I(\eta, v) = E[\Lambda(Y)], \quad Y \sim N(\eta, v)}
 #' using the K-term certified minimax mixture approximation to \eqn{\Lambda}.
 #'
-#' The error is bounded by \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
+#' In exact arithmetic the mixture \eqn{\widehat{I}_K} of the stored constants
+#' satisfies \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
 #' where \eqn{\Delta_K^\star} is the certified bound returned by
 #' `minimax_error()` (for K <= 11 the proved global minimax).
 #'
-#' That bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
-#' \eqn{e^{\eta + v/2}} while the mixture sum decays faster, so the relative
-#' error of the plain sum tends to one there and every significant digit is
+#' The mixture is evaluated in double-double arithmetic and rounded to a double
+#' once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
+#' \eqn{0 \le v \le 2^{500}}, the returned double is within
+#' \eqn{\min(2^{-53} \widehat{I}_K, 2^{-54}) + 2^{-59}} of
+#' \eqn{\widehat{I}_K(\eta, v)}, by a proof that rests on IEEE double
+#' arithmetic alone, so it is within
+#' \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral, the
+#' value of `minimax_error(K, rounding = TRUE)`. That total is at most
+#' \eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
+#' bound is proved. The section on the returned double in [logistic_normal]
+#' gives the details.
+#'
+#' The bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
+#' \eqn{e^{\eta + v/2}} while the mixture decays faster, so the relative
+#' error of the mixture tends to one there and every significant digit is
 #' lost. With `relative = TRUE`, every argument with
 #' \eqn{\eta < -v/2} is evaluated through the exact identity
 #' \deqn{I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v),}
 #' which follows from \eqn{\Lambda(x) = e^{x} \Lambda(-x)}, and every other
-#' argument is evaluated as usual. The relative error is then at most
-#' \eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the value
-#' `minimax_relative_error()` bounds. This serves uses that need small values
+#' argument is evaluated as usual. In exact arithmetic the relative error is
+#' then at most \eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the
+#' value `minimax_relative_error()` bounds. The proved rounding bound covers
+#' the mixture factor \eqn{\widehat{I}_K(-\eta - v, v)} alone. The rounding of
+#' the tilted argument \eqn{-\eta - v}, of `exp()`, and of the product lies
+#' outside it, so no bound is proved for the tilted result in double precision.
+#' This serves uses that need small values
 #' of the integral to a fixed relative accuracy, such as the Gauss-Fermi
 #' integral of semiconductor physics, which is \eqn{I(\eta, v)} with
 #' \eqn{\eta} the reduced Fermi level and \eqn{v} the squared width of a
-#' Gaussian density of states. The default stays `FALSE`, since the plain sum
+#' Gaussian density of states. The default stays `FALSE`, since the mixture
 #' satisfies \eqn{\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1}, the
 #' weights summing to one, and is the expression the mediation formulas are
 #' stated for.
 #'
 #' @param eta Mean of the Gaussian predictor (scalar or vector).
 #' @param v Variance of the Gaussian predictor (scalar or vector).
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed
-#'   frontier), giving the approximation order. Default 22 (signed frontier, the
-#'   lowest certified error).
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24, the lowest order whose
+#'   certified bound lies below \eqn{2^{-64}}.
 #' @param relative `TRUE` to evaluate arguments with `eta < -v / 2` through the
 #'   exponential-tilt identity, which bounds the relative error. Default
-#'   `FALSE`, the plain mixture sum.
+#'   `FALSE`, the mixture itself.
+#' @param method `"double-double"`, the default, evaluates the mixture in
+#'   double-double arithmetic, with the proved rounding bound described above.
+#'   `"direct"` forms the sum of `w * pnorm()` in double precision at
+#'   \eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
+#'   against 256-bit values at 24,000 arguments, it was up to
+#'   \eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
+#'   `minimax_error(K, rounding = TRUE)` does not apply to it.
 #' @return The approximated integral, vectorised over (eta, v).
 #' @export
 #' @examples
@@ -137,45 +232,73 @@ phi_minimax_mixture <- function(z, K = 22L) {
 #' logistic_normal_integral(c(-1, 0, 1), v = 2, K = 11)
 #' # A small value, to relative accuracy
 #' logistic_normal_integral(-30, 1, K = 11, relative = TRUE)
-logistic_normal_integral <- function(eta, v, K = 22L, relative = FALSE) {
-  K <- as.integer(K)
-  if (!(K %in% c(1:11, 14L, 15L, 16L, 17L, 22L))) {
-    stop("K must be 1..11 (strict certified), 14..17 (BA-cert), or 22 (certified signed frontier).")
-  }
+logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
+                                     method = c("double-double", "direct")) {
+  K <- .check_order(K)
+  method <- match.arg(method)
   if (!isTRUE(relative) && !isFALSE(relative)) {
     stop("relative must be TRUE or FALSE.")
   }
   if (relative) {
     tilt <- eta < -v / 2
-    value <- logistic_normal_integral(ifelse(tilt, -eta - v, eta), v, K)
+    value <- logistic_normal_integral(ifelse(tilt, -eta - v, eta), v, K, method = method)
     return(ifelse(tilt, exp(eta + v / 2) * value, value))
   }
-  w <- minimax_weights(K)
-  s <- minimax_scales(K)
-  result <- numeric(length(eta))
-  for (i in seq_len(K)) {
-    scaled_eta <- s[i] * eta / sqrt(1 + s[i]^2 * v)
-    result <- result + w[i] * stats::pnorm(scaled_eta)
-  }
-  result
+  .mixture_value(eta, v, K, method)
 }
 
 #' Certified minimax error bound Delta_K*
 #'
 #' Returns the certified error bound \eqn{\Delta_K^\star} for the K-term mixture
-#' approximation of the logistic CDF. Source: the audit deposit in `inst/certs/`.
+#' approximation of the logistic CDF, or with `rounding = TRUE` the proved bound
+#' on the error of the double that the evaluation returns. Source: the audit
+#' deposit in `inst/certs/`.
 #'
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).
-#' @return The certified \eqn{\Delta_K^\star} (for K <= 11 the proved global
-#'   minimax).
+#' The two bounds cover different quantities.
+#' \itemize{
+#'   \item \eqn{\Delta_K^\star} (`rounding = FALSE`) bounds the error of the
+#'     mixture of the stored decimal constants in exact arithmetic, against
+#'     \eqn{\Lambda(z)} and so against the integral \eqn{I(\eta, v)} at every
+#'     argument.
+#'   \item \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}
+#'     (`rounding = TRUE`) bounds the error of the double that
+#'     [logistic_normal_integral()] and [phi_minimax_mixture()] return, for
+#'     finite arguments with \eqn{|\eta| \le 2^{500}} and
+#'     \eqn{0 \le v \le 2^{500}}. The proof assumes IEEE 754 double arithmetic
+#'     with rounding to nearest, no wider intermediate precision, and no fusing
+#'     of a multiplication with an addition.
+#' }
+#' The bound with rounding is at most \eqn{1.15 \times 10^{-16}} at K = 19,
+#' \eqn{7.08 \times 10^{-17}} at K = 20, \eqn{5.81 \times 10^{-17}} at K = 22,
+#' and \eqn{5.73 \times 10^{-17}} at the default K = 24, and it lies below
+#' \eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 20 on the rounding term
+#' exceeds \eqn{\Delta_K^\star}. The section on the returned double in
+#' [logistic_normal] describes the evaluation.
+#'
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24.
+#' @param rounding `FALSE` (default) to return \eqn{\Delta_K^\star}, which holds
+#'   in exact arithmetic. `TRUE` to return
+#'   \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}, the proved bound on
+#'   the returned double, where \eqn{2^{-54}} bounds the final rounding to a
+#'   double and \eqn{1.74 \times 10^{-18}}, a decimal just above
+#'   \eqn{2^{-59}}, bounds the arithmetic before it.
+#' @return A number. With `rounding = FALSE`, the certified
+#'   \eqn{\Delta_K^\star} (for K <= 11 the proved global minimax), stored as
+#'   the smallest double not below the certified decimal. With
+#'   `rounding = TRUE`, that number plus \eqn{2^{-54} + 1.74 \times 10^{-18}}.
 #' @export
 #' @examples
-#' minimax_error(8)   # 2.1e-9
+#' minimax_error(8)   # below 2.109e-9
 #' minimax_error(11)  # 1.26e-11
-minimax_error <- function(K = 22L) {
-  K <- as.integer(K)
-  if (!(K %in% c(1:11, 14L, 15L, 16L, 17L, 22L))) {
-    stop("K must be 1..11 (strict certified), 14..17 (BA-cert), or 22 (certified signed frontier).")
+#' minimax_error(24, rounding = TRUE)  # below 5.73e-17, the bound on the double
+minimax_error <- function(K = 24L, rounding = FALSE) {
+  K <- .check_order(K)
+  if (!isTRUE(rounding) && !isFALSE(rounding)) {
+    stop("rounding must be TRUE or FALSE.")
+  }
+  if (rounding) {
+    return(.DD_ROUNDING + minimax_error(K))
   }
   ## Qualified, not bare. The datasets live in the LazyData environment, which
   ## `library()` attaches to the search path but which is not on a package
@@ -190,41 +313,57 @@ minimax_error <- function(K = 22L) {
 #'
 #' Returns a bound on the relative error of
 #' `logistic_normal_integral(eta, v, K, relative = TRUE)` that holds at every
-#' `eta`. The bound is \eqn{\Delta_K^\star / I(-v/2, v)}, and it is computed
-#' without quadrature as
-#' \eqn{\Delta_K^\star / (\widehat{I}_K(-v/2, v) - \Delta_K^\star)}, the
-#' mixture value less its own error bound being a lower bound on the integral.
+#' `eta` in exact arithmetic. The bound is \eqn{\Delta_K^\star / I(-v/2, v)},
+#' and it is computed without quadrature as
+#' \eqn{\Delta_K^\star / (\widehat{I}_K(-v/2, v) - \epsilon_K)}, with
+#' \eqn{\widehat{I}_K(-v/2, v)} the double that [logistic_normal_integral()]
+#' returns and \eqn{\epsilon_K} the total bound
+#' `minimax_error(K, rounding = TRUE)`, the returned value less its total
+#' bound being a lower bound on the integral.
 #' The bound weakens as `v` grows, since \eqn{I(-v/2, v)} decreases, and where
-#' the mixture value does not exceed \eqn{\Delta_K^\star} no guarantee is
+#' the mixture value does not exceed \eqn{\epsilon_K} no guarantee is
 #' available and the result is `Inf`.
 #'
+#' In double precision the mixture factor of the tilted evaluation carries the
+#' proved rounding error described in [logistic_normal_integral()] in addition.
+#' No bound is proved for the rounding of the tilted argument, of `exp()`, and
+#' of the product, so the value returned here bounds the relative error of the
+#' tilted result in exact arithmetic only.
+#'
 #' @param v Variance of the Gaussian predictor (scalar or vector).
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24.
 #' @return The relative error bound, vectorised over `v`, or `Inf` where there
 #'   is none.
 #' @export
 #' @examples
 #' minimax_relative_error(c(1, 9, 36), K = 11)  # 3.2e-11, 1.3e-10, 6.1e-9
-minimax_relative_error <- function(v, K = 22L) {
+minimax_relative_error <- function(v, K = 24L) {
+  K <- .check_order(K)
   delta <- minimax_error(K)
-  floor_value <- logistic_normal_integral(-v / 2, v, K) - delta
+  floor_value <- logistic_normal_integral(-v / 2, v, K) -
+    minimax_error(K, rounding = TRUE)
   ifelse(floor_value > 0, delta / floor_value, Inf)
 }
 
 #' Certified minimax weights for K-term mixture
 #'
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).
-#' @return Numeric vector of K weights, summing to 1, all positive for K <= 17.
-#'   The signed K = 22 frontier carries one negative atom.
+#' Returns the weights as the doubles nearest to the certified 100-digit
+#' decimals of `inst/certs/minimax_kNN.csv`. The evaluation functions carry
+#' each weight as a pair of doubles, of which the value returned here is the
+#' leading one (`inst/certs/dd_constants.csv`).
+#'
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24.
+#' @return Numeric vector of K positive weights, the doubles nearest to the
+#'   certified decimals. The decimals sum to 1 up to a defect of at most
+#'   \eqn{1.2 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
 #' @export
 #' @examples
 #' w <- minimax_weights(8)
 #' sum(w)   # 1
-minimax_weights <- function(K = 22L) {
-  K <- as.integer(K)
-  if (!(K %in% c(1:11, 14L, 15L, 16L, 17L, 22L))) {
-    stop("K must be 1..11 (strict certified), 14..17 (BA-cert), or 22 (certified signed frontier).")
-  }
+minimax_weights <- function(K = 24L) {
+  K <- .check_order(K)
   ## Qualified rather than bare, for the LazyData lookup reason given in
   ## `minimax_error()`.
   LogisNormIntegral::minimax_constants[[paste0("K", K)]]$weights
@@ -232,16 +371,20 @@ minimax_weights <- function(K = 22L) {
 
 #' Certified minimax scales for K-term mixture
 #'
-#' @param K Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).
-#' @return Numeric vector of K distinct positive scales.
+#' Returns the scales as the doubles nearest to the certified 100-digit
+#' decimals of `inst/certs/minimax_kNN.csv`. The evaluation functions carry
+#' each scale and its square as pairs of doubles, the leading double of the
+#' scale being the value returned here (`inst/certs/dd_constants.csv`).
+#'
+#' @param K Integer in 1..30, giving the approximation order. A whole number
+#'   above 30 is set to 30 with a warning. Default 24.
+#' @return Numeric vector of K distinct positive scales, the doubles nearest to
+#'   the certified decimals.
 #' @export
 #' @examples
 #' minimax_scales(8)
-minimax_scales <- function(K = 22L) {
-  K <- as.integer(K)
-  if (!(K %in% c(1:11, 14L, 15L, 16L, 17L, 22L))) {
-    stop("K must be 1..11 (strict certified), 14..17 (BA-cert), or 22 (certified signed frontier).")
-  }
+minimax_scales <- function(K = 24L) {
+  K <- .check_order(K)
   ## Qualified rather than bare, for the LazyData lookup reason given in
   ## `minimax_error()`.
   LogisNormIntegral::minimax_constants[[paste0("K", K)]]$scales

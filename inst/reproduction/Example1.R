@@ -42,9 +42,9 @@
 ## swaps the inner integral.
 ##
 ## Seven inner-integral methods:
-##   (A) Minimax mixture, K = 22 (signed frontier, the package default, Delta = 3.6e-15). Analytic.
-##   (B) Minimax mixture, K = 17 (BA-K cert, Delta = 2.5e-12). Analytic.
-##   (C) Minimax mixture, K = 11 (STRICT cert, Delta = 1.3e-11). Analytic.
+##   (A) Minimax mixture, K = 24 (the package default, Delta <= 4.8e-20). Analytic.
+##   (B) Minimax mixture, K = 17 (Delta <= 1.1e-15). Analytic.
+##   (C) Minimax mixture, K = 11 (Delta <= 1.3e-11). Analytic.
 ##   (D) Gauss-Hermite quadrature with 30 fixed nodes. Deterministic, no error bound.
 ##   (E) One-term probit, pnorm(x / 1.6) for the logistic function. Analytic, approximate.
 ##   (F) Inner Monte Carlo with M_inner = 10^3. Sample-based, noisy.
@@ -190,7 +190,7 @@ reference_integral <- function(eta, v) {
     ## caught immediately.
     ##
     ## NOTE: 100-node GH (the previous reference) has ~6e-11 error at v = 9,
-    ## *larger* than the K = 17 minimax bound (Delta_17 = 2.5e-12), so it
+    ## *larger* than the K = 17 minimax bound (Delta_17 <= 1.1e-15), so it
     ## could not be used to certify the minimax mixtures it was meant to
     ## validate. Bumping to 500 nodes and cross-checking against `integrate`
     ## restores a reference more accurate than the methods being tested.
@@ -223,7 +223,7 @@ cat("=========================================================================\n
 cat("  - 'truth' = adaptive Gauss-Kronrod (`integrate`), cross-checked against\n")
 cat("    500-node Gauss-Hermite quadrature (agreement asserted to <= 1e-13).\n")
 cat("    The original 100-node GH reference had ~6e-11 error at v = 9, which\n")
-cat("    is larger than the K = 17 minimax bound Delta_17 = 2.5e-12 and would\n")
+cat("    is larger than the K = 17 minimax bound Delta_17 <= 1.1e-15 and would\n")
 cat("    thus measure the *reference's* error, not the minimax error.\n")
 cat("  - K = 8, 11, 17 are the minimax mixtures shipped with this package.\n")
 cat("  - MC M = 10^2, 10^4, 10^6 are i.i.d. Monte Carlo estimates of E_M[Lambda].\n\n")
@@ -254,7 +254,7 @@ acc <- Map(acc_row, test_grid[["eta"]], test_grid[["v"]]) |>
 print(acc, digits = 3L, row.names = FALSE)
 
 cat("\nReference bounds:\n")
-cat("  Delta_K^* (uniform)         : K =  8 -> 2.1e-09,  K = 11 -> 1.3e-11,  K = 17 -> 2.5e-12\n")
+cat("  Delta_K^* (uniform)         : K =  8 -> 2.2e-09,  K = 11 -> 1.3e-11,  K = 17 -> 1.1e-15\n")
 cat("  MC std error ~ 1/sqrt(M)    : M = 1e2 -> 5e-2,    M = 1e4 -> 5e-3,    M = 1e6 -> 5e-4\n\n")
 
 ## ---------------------------------------------------------------------------
@@ -319,9 +319,14 @@ inner_eval <- function(eta_11, eta_10, v_both, method) {
     tp <- method[["type"]]
     if (identical(tp, "mixture")) {
         K <- method[["K"]]
+        ## The package default is the double-double evaluation. A method entry may ask for the
+        ## plain double-precision sum, which has no proved rounding bound.
+        how <- if (is.null(method[["method"]])) "double-double" else method[["method"]]
         list(
-            Y_11 = LogisNormIntegral::logistic_normal_integral(eta_11, v_both, K = K),
-            Y_10 = LogisNormIntegral::logistic_normal_integral(eta_10, v_both, K = K)
+            Y_11 = LogisNormIntegral::logistic_normal_integral(eta_11, v_both, K = K,
+                                                              method = how),
+            Y_10 = LogisNormIntegral::logistic_normal_integral(eta_10, v_both, K = K,
+                                                              method = how)
         )
     } else if (identical(tp, "gh")) {
         ## Fixed-node Gauss-Hermite quadrature against the standard normal law.
@@ -494,15 +499,18 @@ fit_scenario <- function(scn) {
     )
 }
 
-## Seven methods kept in a list so the inner loop is Map.
+## Eight methods kept in a list so the inner loop is Map.
 methods <- list(
-    list(label = "minimax K=22 (default)",
-         note  = "(certified signed frontier, Delta_22 = 3.6e-15)",
-         spec  = list(type = "mixture", K = 22L)),
-    list(label = "minimax K=17 (BA-K)",
-         note  = "(certified, Delta_17 = 2.5e-12)",
+    list(label = "minimax K=24 (default)",
+         note  = "(certified, Delta_24 <= 4.8e-20)",
+         spec  = list(type = "mixture", K = 24L)),
+    list(label = "minimax K=24, direct sum",
+         note  = "(plain sum, rounding not proved)",
+         spec  = list(type = "mixture", K = 24L, method = "direct")),
+    list(label = "minimax K=17",
+         note  = "(certified, Delta_17 <= 1.1e-15)",
          spec  = list(type = "mixture", K = 17L)),
-    list(label = "minimax K=11 (STRICT)",
+    list(label = "minimax K=11",
          note  = "(certified, Delta_11 = 1.3e-11)",
          spec  = list(type = "mixture", K = 11L)),
     list(label = "Gauss-Hermite, 30 nodes",
@@ -575,7 +583,7 @@ rows_for_scenario <- function(fit) {
 
     rows_for_N <- function(N_qb) {
         cat(sprintf("  N_qb = %d:\n", N_qb))
-        ## Run the first method (minimax K=22, the default) to establish t_ref
+        ## Run the first method (minimax K=24, the default) to establish t_ref
         ## for the MC speedup labels.
         first <- time_one_method(fit, N_qb, methods[[1L]], t_ref = NA_real_)
         rest  <- Map(function(m) time_one_method(fit, N_qb, m, t_ref = first[["time_s"]]),
@@ -683,31 +691,29 @@ print(or_df, digits = 5L, row.names = FALSE)
 cat("\nNotes:\n")
 cat("  - All methods estimate NIE_hat (the data-conditional posterior target).\n")
 cat("  - 'bias_vs_hat' = QB posterior mean - NIE_hat.\n")
-cat("      * Minimax K = 22, 17, 11: inner-integral error is bounded by each\n")
-cat("        Delta_K^* (3.6e-15 to 1.3e-11), invisible against QB outer noise.\n")
+cat("      * Minimax K = 24, 17, 11: inner-integral error is bounded by each\n")
+cat("        Delta_K^* (4.8e-20 to 1.3e-11), invisible against QB outer noise.\n")
 cat("      * Inner MC: O(sigma_Lambda / sqrt(M_inner)) noise per draw, which\n")
 cat("        averages out as N_qb -> infty but inflates CI width at small M_inner.\n")
-cat("  - All three minimax variants (K = 22, 17, 11) agree to >= 10 decimals\n")
-cat("    everywhere, so the cert hierarchy is below QB sampling resolution.\n")
+cat("  - All three minimax variants (K = 24, 17, 11) agree to >= 10 decimals\n")
+cat("    everywhere, so the choice of order is below QB sampling resolution.\n")
 cat("  - The rare-outcome closed form does not depend on the intercept, so it\n")
 cat("    returns one odds ratio at every prevalence. The exact odds ratio falls\n")
 cat("    as the outcome becomes common, and the closed form overstates it.\n")
 cat("  - The overstatement shrinks with the strength of the mediator. At\n")
 cat("    v = 0.16 it stays within 2.2 per cent at every outcome probability\n")
 cat("    of the grid, against a factor of about two at v = 2.56.\n")
-cat("  - The certified mixture is more than 380x faster than inner MC at\n")
-cat("    M_inner = 10^4.\n")
 ## The ratio of the inner Monte Carlo time to the mixture time at N_qb = 10^4,
 ## one for each scenario, read from the rows timed above.
 mc_ratio <- function(scn) {
     at   <- summary_df[["scenario"]] == scn & summary_df[["N_qb"]] == 10000L
     time <- function(label) summary_df[["time_s"]][at & summary_df[["method"]] == label]
-    time("inner MC, M = 1e4") / time("minimax K=22 (default)")
+    time("inner MC, M = 1e4") / time("minimax K=24 (default)")
 }
 mc_ratios <- mapply(mc_ratio, unique(summary_df[["scenario"]]))
-cat("    That figure is a floor against the K = 22 default, this script's\n")
-cat(sprintf("    timing reference. The measured ratios in this run are %.0fx, %.0fx,\n",
+cat("  - Against inner MC at M_inner = 10^4, the certified mixture at the\n")
+cat(sprintf("    K = 24 default, this script's timing reference, is %.0fx, %.0fx,\n",
             mc_ratios[[1L]], mc_ratios[[2L]]))
-cat(sprintf("    and %.0fx, so quote the floor as a floor.\n", mc_ratios[[3L]]))
+cat(sprintf("    and %.0fx faster in this run.\n", mc_ratios[[3L]]))
 
 invisible(summary_df)

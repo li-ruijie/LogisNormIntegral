@@ -17,10 +17,15 @@
 ##
 ## Conventions. Pirjol's phi(z, t) is the reflected integral 1 - I(z, t). The
 ## reference is adaptive Gauss-Kronrod quadrature of the defining integral at
-## rel.tol = 1e-12. The mixture route evaluates the shipped K = 11 certificate
-## (../certs/minimax_k11.csv) as 1 - sum(w * pnorm(s * z / sqrt(1 + s^2 * t))).
-## Per-call costs are block means over REPS calls through an identical mapply
-## harness for both routes, so the harness overhead is common to the two.
+## rel.tol = 1e-12. The mixture is evaluated twice. The column `mix` is the
+## direct double-precision sum of the shipped K = 11 certificate
+## (../certs/minimax_k11.csv), 1 - sum(w * pnorm(s * z / sqrt(1 + s^2 * t))),
+## written out in this script. The column `pkg` is one call of the package
+## function, LogisNormIntegral::logistic_normal_integral(-z, t, K = 11), which
+## evaluates the same mixture in double-double arithmetic and checks its
+## arguments at every call. Per-call costs are block means over REPS calls
+## through an identical mapply harness for every route, so the harness overhead
+## is common to them.
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1L) {
@@ -42,6 +47,9 @@ src_files <- if (dir.exists(src_path)) {
     src_path
 }
 stopifnot(all(file.exists(src_files)))
+if (!requireNamespace("LogisNormIntegral", quietly = TRUE)) {
+    stop("PirjolTiming.R times the installed LogisNormIntegral package. Install it first.")
+}
 
 BUG_LINE <- "for (j in 0:2*Nmax-1){"
 FIX_LINE <- "for (j in 0:(2*Nmax-1)){"
@@ -79,6 +87,7 @@ cert <- read.csv(cert_file)
 mix_w <- cert[["weight"]]
 mix_s <- cert[["scale"]]
 phi_mix <- function(z, t) 1 - sum(mix_w * pnorm(mix_s * z / sqrt(1 + mix_s^2 * t)))
+phi_pkg <- function(z, t) LogisNormIntegral::logistic_normal_integral(-z, t, K = 11L)
 
 grid <- list(c(0.5, 0.5), c(1, 1), c(2, 2), c(1, 6.5),
              c(2, 10), c(1, 15), c(3, 25), c(5, 40))
@@ -90,7 +99,8 @@ err_row <- function(pt) {
     data.frame(z = z, t = t,
                err_n10 = abs(phi_pirjol(z, t, 10L) - ref),
                err_n30 = abs(phi_pirjol(z, t, 30L) - ref),
-               err_mix = abs(phi_mix(z, t) - ref))
+               err_mix = abs(phi_mix(z, t) - ref),
+               err_pkg = abs(phi_pkg(z, t) - ref))
 }
 err_tab <- Map(err_row, grid) |> Reduce(rbind, x = _)
 
@@ -106,7 +116,8 @@ time_row <- function(pt) {
     data.frame(z = z, t = t,
                us_n10 = per_call_us(function(zz, tt) phi_pirjol(zz, tt, 10L)),
                us_n30 = per_call_us(function(zz, tt) phi_pirjol(zz, tt, 30L)),
-               us_mix = per_call_us(phi_mix))
+               us_mix = per_call_us(phi_mix),
+               us_pkg = per_call_us(phi_pkg))
 }
 tim_tab <- Map(time_row, grid) |> Reduce(rbind, x = _)
 
@@ -116,6 +127,7 @@ stopifnot(max(err_tab[["err_n30"]]) < 1e-13)
 ## pass. The printed line below displays the bound to four significant figures.
 delta11 <- 1.2584376967160870e-11  # as.numeric of the K = 11 row of ../certs/deltas.csv
 stopifnot(max(err_tab[["err_mix"]]) < delta11 + 1e-14)
+stopifnot(max(err_tab[["err_pkg"]]) < delta11 + 1e-14)
 
 sink(out_file)
 cat("PirjolTiming.R output\n")
@@ -126,6 +138,7 @@ cat(sprintf("Date: %s\n", format(Sys.time(), "%Y-%m-%d %H:%M:%S %z")))
 ## clone has none either, so only the file names are recorded below.
 cat(sprintf("Platform: %s\n", R.version$platform))
 cat(sprintf("R: %s\n", R.version.string))
+cat(sprintf("LogisNormIntegral: %s\n", as.character(packageVersion("LogisNormIntegral"))))
 cat(sprintf("Upstream sources: %s (%s)\n",
             paste(basename(src_files), collapse = ", "),
             if (upstream[["patched"]]) {
@@ -140,12 +153,15 @@ cat("\nPer-call cost in microseconds:\n")
 print(format(tim_tab, digits = 3), row.names = FALSE)
 cat(sprintf("\nMax |err|, Poisson N = 10:  %.3e\n", max(err_tab[["err_n10"]])))
 cat(sprintf("Max |err|, Poisson N = 30:  %.3e\n", max(err_tab[["err_n30"]])))
-cat(sprintf("Max |err|, K = 11 mixture:  %.3e (certified bound 1.258e-11)\n",
+cat(sprintf("Max |err|, K = 11 direct sum:  %.3e (certified bound 1.258e-11)\n",
             max(err_tab[["err_mix"]])))
+cat(sprintf("Max |err|, K = 11 package call:  %.3e (certified bound 1.258e-11)\n",
+            max(err_tab[["err_pkg"]])))
 cat(sprintf(paste0("\nMedian per-call cost: Poisson N = 10: %.1f us, ",
-                   "Poisson N = 30: %.1f us, K = 11 mixture: %.1f us\n"),
+                   "Poisson N = 30: %.1f us, K = 11 direct sum: %.1f us, ",
+                   "K = 11 package call: %.1f us\n"),
             median(tim_tab[["us_n10"]]), median(tim_tab[["us_n30"]]),
-            median(tim_tab[["us_mix"]])))
+            median(tim_tab[["us_mix"]]), median(tim_tab[["us_pkg"]])))
 sink()
 
 cat(sprintf("done, output written to %s\n", out_file))

@@ -4,16 +4,21 @@
 \alias{minimax_scales}
 \title{Certified minimax scales for K-term mixture}
 \usage{
-minimax_scales(K = 22L)
+minimax_scales(K = 24L)
 }
 \arguments{
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24.}
 }
 \value{
-Numeric vector of K distinct positive scales.
+Numeric vector of K distinct positive scales, the doubles nearest to
+the certified decimals.
 }
 \description{
-Certified minimax scales for K-term mixture
+Returns the scales as the doubles nearest to the certified 100-digit
+decimals of \code{inst/certs/minimax_kNN.csv}. The evaluation functions carry
+each scale and its square as pairs of doubles, the leading double of the
+scale being the value returned here (\code{inst/certs/dd_constants.csv}).
 }
 \examples{
 minimax_scales(8)

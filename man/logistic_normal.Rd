@@ -18,50 +18,95 @@ normal integral and Zwegers' Mordell integral yields exact asymptotic Taylor
 expansions. Accuracy varies across the parameter space (notably at the
 crossover variance v ~ 6.0), which can destabilise confidence-interval bounds.
 \item \strong{Uniform Minimax Normal Scale Mixture}: A K-term minimax mixture
-(Monahan & Stefanski 1992, certified in this project for the strict
-K = 1, ..., 11, the relaxed Bernstein-Akhiezer K = 14, ..., 17, and the
-signed K = 22 frontier)
-gives a uniform absolute error <= Delta_K* across the entire parameter space.
+(Monahan & Stefanski 1992, certified in this project for every
+K = 1, ..., 30)
+gives a uniform absolute error <= Delta_K* across the entire parameter space
+in exact arithmetic, and the returned double adds a proved rounding error
+of at most \eqn{2^{-54} + 1.74 \times 10^{-18}} to it.
 For K = 1, ..., 11 these are the certified global minimax, proved to
 equioscillate at 2K points and to be the unique global minimiser via the
-varisolvency of the mixture family (see the package vignette). Monahan &
-Stefanski conjectured the equioscillation and computed the K <= 8 values
-numerically. The error bound Delta_K* is a verified property of the shipped
-mixture, independent of the optimality claim.
+varisolvency of the mixture family (see the package vignette). For
+K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
+same four certification criteria, with all weights positive, distinct
+scales, a strict improvement on every lower order, and strict
+equioscillation at 2K points. Monahan & Stefanski conjectured the
+equioscillation and computed the K <= 8 values numerically. The error
+bound Delta_K* is a verified property of the shipped mixture, independent
+of the optimality claim.
 }
 }
 \details{
-The certified minimax errors (Delta_K*) are:
-\tabular{ll}{
-K = 1 \tab 9.46e-3 \cr
-K = 2 \tab 5.10e-4 \cr
-K = 3 \tab 4.36e-5 \cr
-K = 4 \tab 4.72e-6 \cr
-K = 5 \tab 5.95e-7 \cr
-K = 6 \tab 8.39e-8 \cr
-K = 7 \tab 1.29e-8 \cr
-K = 8 \tab 2.11e-9 \cr
-K = 9 \tab 3.66e-10 \cr
-K = 10 \tab 6.65e-11 \cr
-K = 11 \tab 1.26e-11 \cr
-K = 14 (BA-(K+1) cert) \tab 7.23e-12 \cr
-K = 15 (BA-(K+1) cert) \tab 7.21e-12 \cr
-K = 16 (BA-(K+1) cert) \tab 4.07e-12 \cr
-K = 17 (BA-K cert) \tab 2.54e-12 \cr
-K = 22 (signed frontier) \tab 3.60e-15
+The certified minimax errors (Delta_K*) are bounded as follows, each entry
+being the stored bound rounded up at the fourth significant figure:
+\tabular{llllll}{
+K = 1 \tab 9.458e-3 \tab K = 11 \tab 1.259e-11 \tab K = 21 \tab 3.222e-18 \cr
+K = 2 \tab 5.102e-4 \tab K = 12 \tab 2.469e-12 \tab K = 22 \tab 7.819e-19 \cr
+K = 3 \tab 4.356e-5 \tab K = 13 \tab 4.998e-13 \tab K = 23 \tab 1.924e-19 \cr
+K = 4 \tab 4.717e-6 \tab K = 14 \tab 1.041e-13 \tab K = 24 \tab 4.795e-20 \cr
+K = 5 \tab 5.953e-7 \tab K = 15 \tab 2.223e-14 \tab K = 25 \tab 1.210e-20 \cr
+K = 6 \tab 8.388e-8 \tab K = 16 \tab 4.858e-15 \tab K = 26 \tab 3.086e-21 \cr
+K = 7 \tab 1.286e-8 \tab K = 17 \tab 1.085e-15 \tab K = 27 \tab 7.960e-22 \cr
+K = 8 \tab 2.109e-9 \tab K = 18 \tab 2.468e-16 \tab K = 28 \tab 2.075e-22 \cr
+K = 9 \tab 3.657e-10 \tab K = 19 \tab 5.716e-17 \tab K = 29 \tab 5.459e-23 \cr
+K = 10 \tab 6.647e-11 \tab K = 20 \tab 1.347e-17 \tab K = 30 \tab 1.450e-23
 }
-The K = 14, ..., 17 entries are relaxed Bernstein-Akhiezer certificates of
-the positive class, verified bounds on the shipped mixtures rather than
-proved global minimax values.
-The K = 22 entry is the best certified bound, in the signed class
-(\eqn{\sum_i w_i = 1} with one negative atom). See \code{minimax_constants$K22}.
-This table is shown to three significant figures, while \code{minimax_error()} returns
-the certified value at full double precision. Evaluating the mixture in
-double-precision arithmetic adds rounding at the level of machine epsilon,
-which sits far below every tabulated bound for \eqn{K \le 17}. At the signed
-K = 22 frontier the accumulated evaluation noise is about one eighth of the
-bound, so a double-precision evaluation can exceed it by a few times
-\eqn{10^{-16}} while the exact error stays below it.
+Each bound is the supremum over the real line of the error of the shipped
+decimal constants, rounded up at its last stored digit and verified in
+multiple-precision arithmetic (Python mpmath at 140 digits), and
+\code{minimax_error()} returns it at full double precision.
+The default order is 24, the lowest whose bound lies below
+\eqn{2^{-64} \approx 5.42 \times 10^{-20}}. Each bound holds for the mixture
+of the stored decimal constants in exact arithmetic. The bound on the double
+that the functions return is given in the next section.
 See \code{vignette("certified-minimax")} for the equioscillation, local-minimality,
 and global-uniqueness (varisolvency) results.
+
+Every function that takes an order \code{K} accepts a single whole number of at
+least 1. A whole number above 30 is set to 30 with a warning, since 30 is
+the highest order shipped and the rounding of the returned double exceeds
+\eqn{\Delta_K^\star} from K = 20 on.
 }
+\section{Accuracy of the returned double}{
+
+The value returned by \code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and
+\code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}} is within
+\eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral (of
+\eqn{\Lambda(z)} for \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}}), the number that
+\code{minimax_error(K, rounding = TRUE)} returns. This total is at
+most \eqn{5.73 \times 10^{-17}} at the default order K = 24, and the
+guarantee holds for finite arguments with \eqn{|\eta| \le 2^{500}} and
+\eqn{0 \le v \le 2^{500}}.
+
+The mixture is evaluated in double-double arithmetic, every intermediate
+quantity being carried as the unevaluated sum of two doubles, with the normal
+distribution function rebuilt from a table of \eqn{\Phi} at the multiples of
+1/64 in \eqn{[-9, 0]} and a Taylor increment, and the sum is rounded to a
+double once. On the range above, the returned double is within
+\eqn{\min(2^{-53} m, 2^{-54}) + 2^{-59}} of the value \eqn{m} of the mixture
+of the stored 100-digit constants. The proof of this bound assumes IEEE 754
+double arithmetic with rounding to nearest, no wider intermediate precision,
+and no fusing of a multiplication with an addition, and it assumes nothing
+about \code{pnorm()}. The evaluation runs in compiled code whose source forbids
+such fusing. When the package is loaded, that code is checked against stored
+reference values, and if the check fails an R implementation of the same
+operations runs in its place, more slowly and with the same bound, and a
+startup message says so. Here
+\eqn{2^{-54} \approx 5.55 \times 10^{-17}} is the rounding of a number in
+\eqn{[1/2, 1)} to a double, which no double-precision result can avoid, and
+\eqn{2^{-59} < 1.74 \times 10^{-18}} bounds all the arithmetic before it. The
+total bound is at most \eqn{1.15 \times 10^{-16}} at K = 19,
+\eqn{7.08 \times 10^{-17}} at K = 20, and \eqn{5.81 \times 10^{-17}} at
+K = 22, and it lies below \eqn{10^{-16}} exactly for K = 20, ..., 30. From
+K = 20 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
+constants and the table that the proof relies on are shipped as exact text
+in \code{inst/certs/dd_constants.csv} and \code{inst/certs/phi_table.csv}, and the
+proof is given in the accompanying paper.
+
+Outside that range (a non-finite argument, \eqn{|\eta| > 2^{500}},
+\eqn{v > 2^{500}}, or \eqn{v < 0}) the functions return the sum of the
+products \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})} formed in double
+precision with \code{pnorm()},
+reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
+is proved for that value.
+}
+

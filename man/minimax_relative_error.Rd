@@ -4,12 +4,13 @@
 \alias{minimax_relative_error}
 \title{Relative error bound of the tilted evaluation}
 \usage{
-minimax_relative_error(v, K = 22L)
+minimax_relative_error(v, K = 24L)
 }
 \arguments{
 \item{v}{Variance of the Gaussian predictor (scalar or vector).}
 
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24.}
 }
 \value{
 The relative error bound, vectorised over \code{v}, or \code{Inf} where there
@@ -18,13 +19,23 @@ is none.
 \description{
 Returns a bound on the relative error of
 \code{logistic_normal_integral(eta, v, K, relative = TRUE)} that holds at every
-\code{eta}. The bound is \eqn{\Delta_K^\star / I(-v/2, v)}, and it is computed
-without quadrature as
-\eqn{\Delta_K^\star / (\widehat{I}_K(-v/2, v) - \Delta_K^\star)}, the
-mixture value less its own error bound being a lower bound on the integral.
+\code{eta} in exact arithmetic. The bound is \eqn{\Delta_K^\star / I(-v/2, v)},
+and it is computed without quadrature as
+\eqn{\Delta_K^\star / (\widehat{I}_K(-v/2, v) - \epsilon_K)}, with
+\eqn{\widehat{I}_K(-v/2, v)} the double that \code{\link[=logistic_normal_integral]{logistic_normal_integral()}}
+returns and \eqn{\epsilon_K} the total bound
+\code{minimax_error(K, rounding = TRUE)}, the returned value less its total
+bound being a lower bound on the integral.
 The bound weakens as \code{v} grows, since \eqn{I(-v/2, v)} decreases, and where
-the mixture value does not exceed \eqn{\Delta_K^\star} no guarantee is
+the mixture value does not exceed \eqn{\epsilon_K} no guarantee is
 available and the result is \code{Inf}.
+}
+\details{
+In double precision the mixture factor of the tilted evaluation carries the
+proved rounding error described in \code{\link[=logistic_normal_integral]{logistic_normal_integral()}} in addition.
+No bound is proved for the rounding of the tilted argument, of \code{exp()}, and
+of the product, so the value returned here bounds the relative error of the
+tilted result in exact arithmetic only.
 }
 \examples{
 minimax_relative_error(c(1, 9, 36), K = 11)  # 3.2e-11, 1.3e-10, 6.1e-9

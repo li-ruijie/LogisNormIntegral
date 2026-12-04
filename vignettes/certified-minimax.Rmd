@@ -18,20 +18,24 @@ The logistic-normal integral
 I(\eta, v) \;=\; E[\Lambda(Y)], \quad Y \sim N(\eta, v)
 \]
 has no exact closed form. The `LogisNormIntegral` package approximates
-it via a certified K-term minimax mixture. Three families of certificate ship,
-selectable through the `K` argument: the strict, proved-optimal constants for
-\(K = 1, \ldots, 11\), the relaxed Bernstein--Akhiezer certificates at
-\(K = 14, \ldots, 17\), and the signed \(K = 22\) frontier carrying the best
-certified bound \(\Delta = 3.6 \times 10^{-15}\). A Bernstein--Akhiezer
-certificate exhibits at least \(K + 1\) dominant critical points of the error,
-strictly alternating at level at least \(0.9\) of its supremum (at least \(K\)
-for the BA-\(K\) form at \(K = 17\)), relaxing the strict
-\(2K\)-equioscillation of the certified minimax. In every case
+it via a certified K-term minimax mixture, for every order
+\(K = 1, \ldots, 30\), selectable through the `K` argument. Every shipped order
+is a strict certificate, with all weights positive, distinct scales, and an
+error that equioscillates at exactly \(2K\) points. The default order
+\(K = 24\) carries the bound \(\Delta \le 4.795 \times 10^{-20}\), the first
+below \(2^{-64}\). In every case
 \[
 I(\eta, v) \;\approx\; \sum_{i=1}^K w_i^\star
   \Phi\!\left( \frac{s_i^\star \eta}{\sqrt{1 + s_i^{\star 2} v}} \right),
 \]
-with absolute error bounded by \(\Delta_K^\star\) (certified).
+with absolute error bounded by \(\Delta_K^\star\) (certified) in exact
+arithmetic. The package evaluates this sum in double-double arithmetic and
+rounds it to a double once. For finite arguments with \(|\eta| \le 2^{500}\)
+and \(0 \le v \le 2^{500}\) the returned double is within
+\(2^{-54} + 1.74 \times 10^{-18}\) of the sum, by a proof that rests on IEEE
+double arithmetic alone, and so within
+\(2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star\) of the integral, which is at
+most \(5.73 \times 10^{-17}\) at the default order.
 
 ## Loading the package
 
@@ -44,7 +48,7 @@ library(LogisNormIntegral)
 ```{r}
 minimax_weights(8)
 minimax_scales(8)
-minimax_error(8)    # 2.1e-9
+minimax_error(8)    # below 2.109e-9
 ```
 
 ## Worked example: a treatment-contrast grid
@@ -69,10 +73,36 @@ results_K8
 The package's error-bound guarantee is uniform:
 
 ```{r}
-K_range <- 1:11
+K_range <- 1:30
 delta_K <- vapply(K_range, minimax_error, numeric(1))
 data.frame(K = K_range, Delta_star = delta_K)
 ```
+
+The bound falls strictly with every added term. It lies below the IEEE
+double-precision unit roundoff \(2^{-53} \approx 1.11 \times 10^{-16}\) from
+\(K = 19\) on, and from \(K = 20\) on it lies below
+\(2^{-54} \approx 5.55 \times 10^{-17}\), the rounding of a number in
+\([1/2, 1)\) to a double, which no double-precision result can avoid. The
+package evaluates the mixture in double-double arithmetic and rounds it to a
+double once, and the returned double is proved to lie within
+\(2^{-54} + 1.74 \times 10^{-18}\) of the mixture of the stored constants, where
+\(1.74 \times 10^{-18}\), just above \(2^{-59}\), bounds all the arithmetic
+before the final rounding. The proof assumes IEEE 754 double arithmetic with
+rounding to nearest, no wider intermediate precision, and no fusing of a
+multiplication with an addition, and it assumes nothing about `pnorm()`. The
+evaluation runs in compiled code that the package checks against stored
+reference values when it is loaded, with an R implementation of the same
+operations as the fallback. `minimax_error(K, rounding = TRUE)` returns the total bound on
+the returned double, which lies below \(10^{-16}\) exactly for
+\(K = 20, \ldots, 30\):
+
+```{r}
+minimax_error(24, rounding = TRUE)   # below 5.73e-17
+minimax_error(20, rounding = TRUE)   # below 7.08e-17
+```
+
+A whole-number order above 30 is set to 30 with a warning, since a higher order
+cannot improve a double-precision result.
 
 ## Higher precision via K = 10
 
@@ -80,38 +110,41 @@ data.frame(K = K_range, Delta_star = delta_K)
 logistic_normal_integral(0.5, 0.1, K = 10)   # max error 6.65e-11
 ```
 
-## Best certified bound: the signed \(K = 22\) frontier
+## The default order \(K = 24\)
 
-`K = 22` gives the best certified bound, a signed-class mixture (one negative
-atom, weights still summing to one) certified at
-\(\Delta \le 3.605 \times 10^{-15}\), within a factor of about thirty-three of
-the IEEE double-precision unit roundoff \(2^{-53}\).
+`K = 24` is the default, the lowest order whose bound lies below
+\(2^{-64} \approx 5.42 \times 10^{-20}\).
 
 ```{r}
-logistic_normal_integral(0.5, 0.1, K = 22)      # signed frontier
-minimax_error(22)                               # 3.60e-15
-minimax_constants[["K22"]][["signed"]]          # TRUE (one negative atom)
+logistic_normal_integral(0.5, 0.1)              # K = 24, the default
+minimax_error()                                 # below 4.795e-20
+all(minimax_weights() > 0)                      # TRUE
 ```
 
 ## Small values to relative accuracy
 
 The certified bound is absolute. As \(\eta \to -\infty\) the integral decays as
-\(e^{\eta + v/2}\) while the plain sum decays faster, so its relative error
-tends to one there and every significant digit is lost. Uses that need small values to a fixed relative accuracy, such as the
-Gauss-Fermi integral of semiconductor physics, can set `relative = TRUE`. For
+\(e^{\eta + v/2}\) while the mixture decays faster, so its relative error
+tends to one there and every significant digit is lost. Uses that need small
+values to a fixed relative accuracy, such as the Gauss-Fermi integral of
+semiconductor physics, can set `relative = TRUE`. For
 \(\eta < -v/2\) the function then evaluates the exact identity
-\(I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v)\), and the relative error is at
-most \(\Delta_K^\star / I(-v/2, v)\) at every \(\eta\). `minimax_relative_error()`
-returns that bound, which weakens as \(v\) grows.
+\(I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v)\), and in exact arithmetic the
+relative error is at most \(\Delta_K^\star / I(-v/2, v)\) at every \(\eta\).
+`minimax_relative_error()` returns that bound, which weakens as \(v\) grows.
+The proved rounding bound covers the mixture factor
+\(\widehat{I}_K(-\eta - v, v)\) alone. The rounding of the tilted argument, of
+`exp()`, and of the product lies outside it, so no bound is proved for the
+tilted result in double precision.
 
 ```{r}
-logistic_normal_integral(-30, 1, K = 11)                    # plain sum
+logistic_normal_integral(-30, 1, K = 11)                    # untilted mixture
 logistic_normal_integral(-30, 1, K = 11, relative = TRUE)   # tilted
 exp(-30 + 1 / 2)                                            # leading term
 minimax_relative_error(c(1, 9, 36), K = 11)
 ```
 
-The default remains the plain sum, which satisfies
+The default remains the untilted mixture, which satisfies
 \(\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1\), the weights summing
 to one.
 
@@ -144,7 +177,7 @@ and the numerical results are given in full in the accompanying preprint,
 Li (2026), "Certified minimax normal-scale mixtures for the logistic-normal
 integral", [arXiv:2611.32270](https://arxiv.org/abs/2611.32270).
 
-The certified results in this strict regime:
+The certified results for \(K = 1, \ldots, 11\):
 1. **Existence:** for every \(K \ge 1\) a minimiser exists in the closure of the
    mixture family, and for \(K = 1, \ldots, 11\) it lies in the family itself,
    with no vanishing weight and no coincident scales.
@@ -156,7 +189,10 @@ The certified results in this strict regime:
    approximation is unique). This does not affect the certified error
    bound, which the shipped mixture is directly verified to meet.
 
-Beyond \(K = 11\), the certified signed \(K = 22\) frontier attains
-\(\Delta = 3.604 \times 10^{-15}\) (one negative atom, \(\sum_i w_i = 1\)),
-within a factor of about thirty-three of the IEEE double-precision unit
-roundoff.
+For \(K = 12, \ldots, 30\) the constants are computed to 100 digits and
+satisfy the same four certification criteria (all weights positive and the
+scales distinct, a strict improvement on every lower order, strict
+equioscillation at \(2K\) points, and agreement of the extrema to at least 50
+digits). Their whole-line error bounds are verified in multiple-precision
+arithmetic (Python mpmath at 140 digits), and each is recorded with its
+provenance in `inst/certs/`.

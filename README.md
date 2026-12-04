@@ -5,8 +5,8 @@
 <!-- badges: end -->
 
 `LogisNormIntegral` is an R package for evaluating the **logistic-normal integral**, the
-expected logistic response of a Gaussian latent variable, with a proved bound on the error
-of every evaluation.
+expected logistic response of a Gaussian latent variable, with a certified bound on the
+error of every evaluation.
 
 ## The problem
 
@@ -26,21 +26,31 @@ sample grows.
 
 This package supplies a third route. A fixed K-term normal-scale mixture collapses the
 integral to a finite sum of normal distribution functions, evaluable in closed form, whose
-absolute error is bounded uniformly over all $(\eta, v)$ by one proved constant
+absolute error is bounded uniformly over all $(\eta, v)$ by one certified constant
 Delta_K\*. That bound is a property of the shipped constants rather than an estimate
 recomputed at each call.
+
+**The guarantee on the returned value.** `logistic_normal_integral()` and
+`phi_minimax_mixture()` evaluate the mixture in double-double arithmetic and round it to a
+double once. For finite arguments with |eta| <= 2^500 and 0 <= v <= 2^500, the returned
+double is within 2^-54 + 1.74e-18 of the mixture of the stored constants, by a proof that
+rests on IEEE double arithmetic alone, and so within 2^-54 + 1.74e-18 + Delta_K\* of the
+integral. At the default order K = 24 that total is at most 5.73e-17, and
+`minimax_error(K, rounding = TRUE)` returns it at every order.
 
 ## What the package provides
 
 - **Certified minimax normal-scale mixtures.** A K-term mixture
   $\sum_i w_i \Phi(s_i z)$ for the logistic CDF, with uniform absolute error below a
-  proved bound Delta_K\*. For K = 1, ..., 11 the shipped weights and scales are the
-  certified global minimax, proved to equioscillate at 2K points and to be the unique
-  minimiser via varisolvency. Relaxed Bernstein-Akhiezer certificates at K = 14 to 17
-  reach Delta = 7.2e-12 to 2.5e-12 with all weights positive, and a signed
-  K = 22 frontier reaches
-  Delta = 3.6e-15, within a factor of about thirty-three of the IEEE double-precision
-  unit roundoff 2^-53.
+  certified bound Delta_K\*, for every order K = 1, ..., 30. For K = 1, ..., 11 the
+  shipped weights and scales are the certified global minimax, proved to equioscillate
+  at 2K points and to be the unique minimiser via varisolvency. For K = 12, ..., 30 the
+  constants are computed to 100 digits and satisfy the same four certification criteria,
+  with all weights positive and strict equioscillation at 2K points, and their
+  whole-line error bounds are verified in multiple-precision arithmetic (Python mpmath
+  at 140 digits). The bound falls from Delta <= 9.458e-3 at K = 1 to
+  Delta <= 1.450e-23 at K = 30, below the IEEE double-precision unit roundoff 2^-53
+  from K = 19 on.
 - **Closed-form asymptotic series.** Small- and large-variance expansions from the
   exact duality between the integral and Zwegers' Mordell integral.
 
@@ -50,9 +60,10 @@ The integral is the computational kernel of causal mediation analysis with a bin
 outcome and a continuous mediator. The expected potential outcomes, and hence the natural
 indirect effect, are logistic-normal integrals in the fitted model parameters, so a
 quasi-Bayesian analysis evaluates one per outer draw. A certified mixture evaluation
-replaces the inner quadrature or sampling, and its error is bounded by Delta_K\* rather
-than by a sampling rate. Against inner Monte Carlo at $M_{\rm inner} = 10^4$,
-`inst/reproduction/Example1.R` measures a floor of 380 times faster at the K = 22 default.
+replaces the inner quadrature or sampling, and its error is bounded by a proved constant,
+Delta_K\* plus the rounding of the returned double, rather than by a sampling rate.
+`inst/reproduction/Example1.R` times the mixture at the K = 24 default against inner Monte
+Carlo at $M_{\rm inner} = 10^4$.
 The closed form of Valeri and VanderWeele for the odds ratio of the indirect effect
 assumes a rare outcome and does not depend on the intercept of the outcome model. At the
 coefficients of that script it returns 11.02 at every prevalence, where the exact odds
@@ -62,17 +73,20 @@ describe a strong mediator, with $v = 2.56$. The same script scales the mediator
 and at $v = 0.16$ the closed form stays within 2.2 per cent of the exact odds ratio at
 every outcome probability it tests. On the Western Collaborative Group Study, where
 $v = 0.03$ and the outcome is rare, `PublicData.R` finds 1.0826 against an exact
-1.0824.
+1.0824. In the randomised framing experiment of Brader, Valentino, and Suhay (2008),
+where a third of the participants have the outcome and $v = 1.25$, it finds 1.80
+against an exact 1.62.
 `predict_indirect_effect_qb()` is the entry point, shown under Usage below.
 
 ## Installation
 
-The package needs only base R (>= 3.5.0). Install a tagged source release straight from
-GitHub:
+The package depends only on base R (>= 3.5.0). It contains C code, so installing it from
+source needs a C compiler (Rtools on Windows, the Xcode command line tools on macOS).
+Install a tagged source release straight from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("li-ruijie/LogisNormIntegral@v0.2.11")
+remotes::install_github("li-ruijie/LogisNormIntegral@v0.3.0")
 ```
 
 Every [release](https://github.com/li-ruijie/LogisNormIntegral/releases) also carries a
@@ -80,7 +94,7 @@ pre-built source tarball, installable without any build tools:
 
 ```r
 install.packages(
-  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.2.11/LogisNormIntegral_0.2.11.tar.gz",
+  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.3.0/LogisNormIntegral_0.3.0.tar.gz",
   repos = NULL, type = "source")
 ```
 
@@ -99,6 +113,7 @@ minimax_relative_error(v = 1, K = 11)                # 3.2e-11, at every eta
 
 # Certified error bound, weights, and scales for a given order
 minimax_error(11)                                    # 1.26e-11
+minimax_error(24, rounding = TRUE)                   # below 5.73e-17, bound on the double
 minimax_weights(8)
 minimax_scales(8)
 
@@ -110,11 +125,10 @@ phi_analytic(0.5, v = 1,  order = 2)                 # small-v series
 phi_analytic(10,  v = 20, order = 2)                 # large-v continuation
 ```
 
-By default the mixture functions use the signed K = 22 frontier (the lowest certified
-error). Pass `K` to trade accuracy for fewer atoms. The accepted orders are
-`1:11` (strict), `14` to `17` (relaxed BA, all weights positive), and `22`
-(signed). Choose one of 14 to 17 when a strictly positive mixture is wanted
-below the K = 11 error.
+By default the mixture functions use K = 24, the lowest order whose certified bound lies
+below 2^-64. Pass `K` to trade accuracy for fewer atoms. The accepted orders are `1:30`,
+every one a strict certificate with all weights positive. A whole number above 30 is set
+to 30 with a warning, since a higher order cannot improve a double-precision result.
 
 ### Fast quasi-Bayesian causal mediation
 
@@ -147,40 +161,81 @@ res$NIE
 
 Certified uniform absolute error over the whole real line. For K = 1, ..., 11 this is the
 strict global minimax Delta_K\*, proved to equioscillate at 2K points and to be the unique
-minimiser. Relaxed Bernstein-Akhiezer certificates at K = 14 to 17, omitted from the table,
-carry audited bounds from 7.3e-12 down to 2.6e-12 with all weights positive. The K = 22
-entry is the signed relaxed frontier, a certified bound on that particular mixture rather
-than a global minimax:
+minimiser. For K = 12, ..., 30 it is the verified supremum of the error of the shipped
+strict certificate. Every bound below is rounded up at the fourth significant figure, so each
+displayed value is itself an upper bound:
 
-| K            | 1      | 2      | 4      | 6      | 8      | 10      | 11      | 22 (signed) |
-|--------------|--------|--------|--------|--------|--------|---------|---------|-------------|
-| Certified Δ  | 9.5e-3 | 5.1e-4 | 4.7e-6 | 8.4e-8 | 2.1e-9 | 6.6e-11 | 1.3e-11 | 3.6e-15     |
+| K  | Delta_K\* <= | K  | Delta_K\* <= | K  | Delta_K\* <= |
+|----|--------------|----|--------------|----|--------------|
+| 1  | 9.458e-3     | 11 | 1.259e-11    | 21 | 3.222e-18    |
+| 2  | 5.102e-4     | 12 | 2.469e-12    | 22 | 7.819e-19    |
+| 3  | 4.356e-5     | 13 | 4.998e-13    | 23 | 1.924e-19    |
+| 4  | 4.717e-6     | 14 | 1.041e-13    | 24 | 4.795e-20    |
+| 5  | 5.953e-7     | 15 | 2.223e-14    | 25 | 1.210e-20    |
+| 6  | 8.388e-8     | 16 | 4.858e-15    | 26 | 3.086e-21    |
+| 7  | 1.286e-8     | 17 | 1.085e-15    | 27 | 7.960e-22    |
+| 8  | 2.109e-9     | 18 | 2.468e-16    | 28 | 2.075e-22    |
+| 9  | 3.657e-10    | 19 | 5.716e-17    | 29 | 5.459e-23    |
+| 10 | 6.647e-11    | 20 | 1.347e-17    | 30 | 1.450e-23    |
 
-Displayed values are rounded to two significant figures, so five of the eight round down and are
-not themselves valid upper bounds. Use `minimax_error(K)` for the value to double precision, and
-`inst/certs/deltas.csv` for the audited supremum at its certified precision, which is the figure
-to quote when a guarantee is required.
+Use `minimax_error(K)` for the value to double precision, and `inst/certs/deltas.csv` for the
+audited supremum at its certified precision, which is the figure to quote when a guarantee is
+required. Each bound holds for the mixture of the stored decimal constants in exact
+arithmetic. The double that the package returns adds a proved rounding error of at most
+2^-54 + 1.74e-18, where 2^-54 (about 5.55e-17) is the rounding of a number in [1/2, 1) to a
+double, which no double-precision result can avoid, and 1.74e-18 (just above 2^-59) bounds
+all the arithmetic before it. `minimax_error(K, rounding = TRUE)` returns the sum of the two,
+the bound on the returned double:
+
+| K  | rounding + Delta_K\* <= |
+|----|-------------------------|
+| 19 | 1.15e-16                |
+| 20 | 7.08e-17                |
+| 22 | 5.81e-17                |
+| 24 | 5.73e-17                |
+
+The total lies below 1e-16 exactly for K = 20, ..., 30, and from K = 20 on the rounding
+term exceeds Delta_K\*. The proof assumes IEEE 754 double arithmetic with rounding to
+nearest, no wider intermediate precision, and no fusing of a multiplication with an
+addition, and it assumes nothing about `pnorm()`, for which R documents no error bound. The
+evaluation runs in compiled C code whose source forbids such fusing. When the package is
+loaded it checks that code against stored reference values, and if the check fails it runs
+an R implementation of the same operations in its place, which is several times slower
+and carries the same bound, and says so in a startup message. With `method = "direct"`
+the two evaluation functions return the plain sum of `w * pnorm()` instead, which no
+proof covers. The proof covers finite
+arguments with |eta| <= 2^500 and
+0 <= v <= 2^500. Outside that range the functions return the sum of `w * pnorm()` formed
+in double precision, with no proved bound. Earlier versions formed that sum at every
+argument. Measured against 256-bit MPFR values at 24,000 arguments, its largest error for
+results in [0.5, 1) lay between 4.4e-16 and 5.7e-16 at every order from 19 to 30, and
+raising the order did not lower it.
 
 The mixtures ship twice, as the LazyData object under `data/` that `minimax_weights()` and
 `minimax_scales()` read, and as a plain-text audit deposit under `inst/certs/`. `minimax_error()`
-returns the certified bound itself. `inst/certs/README.md` documents the provenance of both copies
-and carries a verification snippet.
+returns the certified bound itself. The double-double constants and the table of the normal
+distribution function that the evaluation reads ship as internal data, with exact text copies
+in `inst/certs/dd_constants.csv` and `inst/certs/phi_table.csv`. `inst/certs/README.md`
+documents the provenance of every copy and carries a verification snippet. `inst/solver/` holds
+the Python scripts that computed the constants, that recompute every bound of
+`inst/certs/deltas.csv`, and that prove the properties of the two tables on which the
+rounding bound rests, with instructions in its `README.md`.
 
 ## Reproduction
 
 `inst/reproduction/` regenerates the certified tables and figures from the shipped cert data:
 
 - `Table1.R`: the certified minimax constants for K = 1, ..., 11.
-- `Frontier.R`: the certified frontier over all three families, strict K = 1, ..., 11,
-  relaxed BA at K = 14 to 17, and the signed K = 22 bound.
+- `Frontier.R`: the certified frontier over every shipped order, K = 1, ..., 30.
 - `Example1.R`: quasi-Bayesian inner-integral speed, bias, and accuracy comparison.
 - `Coverage.R`: repeated-sampling coverage of the quasi-Bayesian NIE intervals.
 - `Quadrature.R`: the error of Gauss-Hermite rules, of one-term approximations, and of
   the certified mixtures against the variance argument, with their timings.
 - `RandomIntercept.R`: population-averaged probabilities of random-intercept logistic
   models on five public clustered data sets, where the variance argument reaches 16.
-- `PublicData.R`: the odds ratio of the indirect effect on a public data set, exact
-  against the rare-outcome closed form (needs the package `faraway` for its data).
+- `PublicData.R`: the odds ratio of the indirect effect on two public data sets, exact
+  against the rare-outcome closed form (needs the packages `faraway` and `mediation` for
+  their data).
 - `PirjolTiming.R`: per-point accuracy and cost of the corrected Pirjol (2013)
   Poisson evaluator against the certified K = 11 mixture (needs a clone of the
   upstream `dan-pirjol/logisticNormal` package, see `inst/reproduction/README.md`).

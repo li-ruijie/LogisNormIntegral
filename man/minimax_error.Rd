@@ -4,20 +4,55 @@
 \alias{minimax_error}
 \title{Certified minimax error bound Delta_K*}
 \usage{
-minimax_error(K = 22L)
+minimax_error(K = 24L, rounding = FALSE)
 }
 \arguments{
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24.}
+
+\item{rounding}{\code{FALSE} (default) to return \eqn{\Delta_K^\star}, which holds
+in exact arithmetic. \code{TRUE} to return
+\eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}, the proved bound on
+the returned double, where \eqn{2^{-54}} bounds the final rounding to a
+double and \eqn{1.74 \times 10^{-18}}, a decimal just above
+\eqn{2^{-59}}, bounds the arithmetic before it.}
 }
 \value{
-The certified \eqn{\Delta_K^\star} (for K <= 11 the proved global
-minimax).
+A number. With \code{rounding = FALSE}, the certified
+\eqn{\Delta_K^\star} (for K <= 11 the proved global minimax), stored as
+the smallest double not below the certified decimal. With
+\code{rounding = TRUE}, that number plus \eqn{2^{-54} + 1.74 \times 10^{-18}}.
 }
 \description{
 Returns the certified error bound \eqn{\Delta_K^\star} for the K-term mixture
-approximation of the logistic CDF. Source: the audit deposit in \verb{inst/certs/}.
+approximation of the logistic CDF, or with \code{rounding = TRUE} the proved bound
+on the error of the double that the evaluation returns. Source: the audit
+deposit in \verb{inst/certs/}.
+}
+\details{
+The two bounds cover different quantities.
+\itemize{
+\item \eqn{\Delta_K^\star} (\code{rounding = FALSE}) bounds the error of the
+mixture of the stored decimal constants in exact arithmetic, against
+\eqn{\Lambda(z)} and so against the integral \eqn{I(\eta, v)} at every
+argument.
+\item \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}
+(\code{rounding = TRUE}) bounds the error of the double that
+\code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}} return, for
+finite arguments with \eqn{|\eta| \le 2^{500}} and
+\eqn{0 \le v \le 2^{500}}. The proof assumes IEEE 754 double arithmetic
+with rounding to nearest, no wider intermediate precision, and no fusing
+of a multiplication with an addition.
+}
+The bound with rounding is at most \eqn{1.15 \times 10^{-16}} at K = 19,
+\eqn{7.08 \times 10^{-17}} at K = 20, \eqn{5.81 \times 10^{-17}} at K = 22,
+and \eqn{5.73 \times 10^{-17}} at the default K = 24, and it lies below
+\eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 20 on the rounding term
+exceeds \eqn{\Delta_K^\star}. The section on the returned double in
+\link{logistic_normal} describes the evaluation.
 }
 \examples{
-minimax_error(8)   # 2.1e-9
+minimax_error(8)   # below 2.109e-9
 minimax_error(11)  # 1.26e-11
+minimax_error(24, rounding = TRUE)  # below 5.73e-17, the bound on the double
 }

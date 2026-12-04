@@ -5,17 +5,23 @@
 \alias{minimax_delta}
 \title{Certified minimax error bounds Delta_K*}
 \format{
-Named numeric vector of length 16 (\verb{K1, ..., K11, K14, ..., K17, K22}).
+Named numeric vector of length 30 (\verb{K1, ..., K30}).
 }
 \usage{
 minimax_delta
 }
 \description{
-Named numeric vector (\verb{K1, ..., K11, K14, ..., K17, K22}). Element \code{K} is
+Named numeric vector (\verb{K1, ..., K30}). Element \code{K} is
 \eqn{\Delta_K^\star}, the
 certified error bound for the K-term mixture (the supremum-norm error the mixture
-is verified to meet). See \code{inst/certs/README.md} for the certification standard and the
-package vignette for the equioscillation, local-minimality, and global-optimality results.
+is verified to meet). The bounds decrease strictly in K. Each element is the
+decimal bound of \code{inst/certs/deltas.csv} rounded upward, to the smallest double
+not below it, so that the stored double is itself an upper bound. The bound
+holds for the mixture of the stored decimal constants in exact arithmetic, and
+\code{minimax_error(K, rounding = TRUE)} gives the bound on the double that the
+evaluation functions return. See \code{inst/certs/README.md}
+for the certification standard and the package vignette for the equioscillation,
+local-minimality, and global-optimality results.
 }
 \seealso{
 \link{minimax_constants}, \link{minimax_error}

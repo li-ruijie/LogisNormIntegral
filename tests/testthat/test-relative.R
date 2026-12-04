@@ -16,7 +16,7 @@ quad_reference <- function(eta, v) {
 
 rel_grid <- expand.grid(eta = seq(-60, 30, by = 5), v = c(1, 4, 9, 16))
 
-test_that("the default evaluation is the plain mixture sum, unchanged", {
+test_that("the default evaluation agrees with the plain mixture sum to the rounding of that sum", {
     plain <- function(eta, v, K) {
         w <- minimax_weights(K)
         s <- minimax_scales(K)
@@ -24,10 +24,9 @@ test_that("the default evaluation is the plain mixture sum, unchanged", {
     }
     invisible(Map(
         function(K) {
-            expect_identical(
-                logistic_normal_integral(rel_grid[["eta"]], rel_grid[["v"]], K),
+            difference <- logistic_normal_integral(rel_grid[["eta"]], rel_grid[["v"]], K) -
                 plain(rel_grid[["eta"]], rel_grid[["v"]], K)
-            )
+            expect_lte(max(abs(difference)), (K + 3) * 2^-53)
             expect_identical(
                 logistic_normal_integral(rel_grid[["eta"]], rel_grid[["v"]], K, relative = FALSE),
                 logistic_normal_integral(rel_grid[["eta"]], rel_grid[["v"]], K)
@@ -73,12 +72,12 @@ test_that("minimax_relative_error is the certified ratio and is infinite without
     expect_lt(minimax_relative_error(1, K = 11), 3.2e-11)
     expect_lt(minimax_relative_error(36, K = 11), 6.1e-9)
     expect_identical(minimax_relative_error(2000, K = 11), Inf)
-    expect_error(minimax_relative_error(1, K = 12), "K must be")
+    expect_error(minimax_relative_error(1, K = 0), "K must be")
 })
 
 test_that("relative = TRUE recycles and validates like the default", {
     expect_length(logistic_normal_integral(c(-40, -20, 0), 4, K = 11, relative = TRUE), 3L)
     expect_length(logistic_normal_integral(-40, c(1, 4, 9), K = 11, relative = TRUE), 3L)
-    expect_error(logistic_normal_integral(0, 1, K = 12, relative = TRUE), "K must be")
+    expect_error(logistic_normal_integral(0, 1, K = 0, relative = TRUE), "K must be")
     expect_error(logistic_normal_integral(0, 1, K = 11, relative = NA), "relative")
 })

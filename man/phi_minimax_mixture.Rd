@@ -4,23 +4,40 @@
 \alias{phi_minimax_mixture}
 \title{Evaluate the certified K-term minimax mixture CDF approximation}
 \usage{
-phi_minimax_mixture(z, K = 22L)
+phi_minimax_mixture(z, K = 24L, method = c("double-double", "direct"))
 }
 \arguments{
 \item{z}{Numeric (scalar or vector) argument.}
 
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed
-frontier), giving the approximation order. Default 22 (signed frontier, the
-lowest certified error).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24, the lowest order whose
+certified bound lies below \eqn{2^{-64}}.}
+
+\item{method}{\code{"double-double"}, the default, evaluates the mixture in
+double-double arithmetic, with the proved rounding bound described above.
+\code{"direct"} forms the sum of \code{w * pnorm()} in double precision at
+\eqn{-|z|} and reflects it. It carries no proved rounding bound. Measured
+against 256-bit values at 24,000 arguments, it was up to
+\eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
+\code{minimax_error(K, rounding = TRUE)} does not apply to it.}
 }
 \value{
 The mixture CDF evaluated at z.
 }
 \description{
 Computes \eqn{f^\star(z) = \sum_i w_i^\star \Phi(s_i^\star z)} using the
-certified weights and scales for \eqn{K \in \{1, \ldots, 11\}} (strict), the relaxed
-Bernstein-Akhiezer certs at K = 14, ..., 17, or the signed
-frontier at K = 22 (the best certified bound, \eqn{\Delta \le 3.605 \times 10^{-15}}).
+certified weights and scales for \eqn{K \in \{1, \ldots, 30\}}, every order
+a strict certificate. The default order 24 has the bound
+\eqn{\Delta \le 4.795 \times 10^{-20}}.
+}
+\details{
+The sum is evaluated in double-double arithmetic and rounded to a double
+once. For finite \code{z} with \eqn{|z| \le 2^{500}} the returned value is within
+\eqn{2^{-54} + 1.74 \times 10^{-18}} of the mixture of the stored constants,
+by a proof that rests on IEEE double arithmetic alone, and so within
+\code{minimax_error(K, rounding = TRUE)} of the logistic distribution function
+\eqn{\Lambda(z)}. The section on the returned double in \link{logistic_normal}
+gives the details.
 }
 \examples{
 phi_minimax_mixture(0, K = 8)      # ~ 0.5
