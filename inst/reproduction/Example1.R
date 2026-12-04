@@ -320,7 +320,7 @@ inner_eval <- function(eta_11, eta_10, v_both, method) {
     if (identical(tp, "mixture")) {
         K <- method[["K"]]
         ## The package default is the double-double evaluation. A method entry may ask for the
-        ## plain double-precision sum, which has no proved rounding bound.
+        ## reflected double-precision sum, which has no proved rounding bound.
         how <- if (is.null(method[["method"]])) "double-double" else method[["method"]]
         list(
             Y_11 = LogisNormIntegral::logistic_normal_integral(eta_11, v_both, K = K,
@@ -505,7 +505,7 @@ methods <- list(
          note  = "(certified, Delta_24 <= 4.8e-20)",
          spec  = list(type = "mixture", K = 24L)),
     list(label = "minimax K=24, direct sum",
-         note  = "(plain sum, rounding not proved)",
+         note  = "(reflected sum, rounding not proved)",
          spec  = list(type = "mixture", K = 24L, method = "direct")),
     list(label = "minimax K=17",
          note  = "(certified, Delta_17 <= 1.1e-15)",

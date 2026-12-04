@@ -90,10 +90,12 @@ double once, and the returned double is proved to lie within
 before the final rounding. The proof assumes IEEE 754 double arithmetic with
 rounding to nearest, no wider intermediate precision, and no fusing of a
 multiplication with an addition, and it assumes nothing about `pnorm()`. The
-evaluation runs in compiled code that the package checks against stored
-reference values when it is loaded, with an R implementation of the same
-operations as the fallback. `minimax_error(K, rounding = TRUE)` returns the total bound on
-the returned double, which lies below \(10^{-16}\) exactly for
+evaluation runs in compiled code that the package tests for fused operations
+and for a square root rounded twice, and checks against stored reference
+values, when it is loaded, with an R
+implementation of the same operations as the fallback.
+`minimax_error(K, rounding = TRUE)` returns the total bound on the returned
+double, which lies below \(10^{-16}\) exactly for
 \(K = 20, \ldots, 30\):
 
 ```{r}
@@ -104,7 +106,7 @@ minimax_error(20, rounding = TRUE)   # below 7.08e-17
 A whole-number order above 30 is set to 30 with a warning, since a higher order
 cannot improve a double-precision result.
 
-## Higher precision via K = 10
+## A lower order, K = 10
 
 ```{r}
 logistic_normal_integral(0.5, 0.1, K = 10)   # max error 6.65e-11
@@ -124,18 +126,14 @@ all(minimax_weights() > 0)                      # TRUE
 ## Small values to relative accuracy
 
 The certified bound is absolute. As \(\eta \to -\infty\) the integral decays as
-\(e^{\eta + v/2}\) while the mixture decays faster, so its relative error
-tends to one there and every significant digit is lost. Uses that need small
-values to a fixed relative accuracy, such as the Gauss-Fermi integral of
-semiconductor physics, can set `relative = TRUE`. For
-\(\eta < -v/2\) the function then evaluates the exact identity
-\(I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v)\), and in exact arithmetic the
-relative error is at most \(\Delta_K^\star / I(-v/2, v)\) at every \(\eta\).
-`minimax_relative_error()` returns that bound, which weakens as \(v\) grows.
-The proved rounding bound covers the mixture factor
-\(\widehat{I}_K(-\eta - v, v)\) alone. The rounding of the tilted argument, of
-`exp()`, and of the product lies outside it, so no bound is proved for the
-tilted result in double precision.
+\(e^{\eta + v/2}\) while the mixture decays like a Gaussian tail, so its
+relative error tends to one there and every significant digit is lost. With
+`relative = TRUE`, every argument with \(\eta < -v/2\) is evaluated through
+the exact identity \(I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v)\), whose
+second factor is at least \(I(-v/2, v)\), so in exact arithmetic the relative
+error is at most \(\Delta_K^\star / I(-v/2, v)\) at every \(\eta\).
+`minimax_relative_error()` returns that bound, which depends on \(v\) alone and
+weakens as \(v\) grows.
 
 ```{r}
 logistic_normal_integral(-30, 1, K = 11)                    # untilted mixture
@@ -144,9 +142,29 @@ exp(-30 + 1 / 2)                                            # leading term
 minimax_relative_error(c(1, 9, 36), K = 11)
 ```
 
-The default remains the untilted mixture, which satisfies
-\(\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1\), the weights summing
-to one.
+Use it when the answer is a small probability that will be divided, logged, or
+multiplied by something large, such as a risk ratio or an odds ratio of a rare
+outcome, the logarithm of a rare probability in a likelihood, an upper tail, or
+the Gauss-Fermi integral of semiconductor physics in the nondegenerate regime.
+For an upper tail \(1 - I(\eta, v)\) at a large \(\eta\), evaluate
+\(I(-\eta, v)\) with `relative = TRUE` and do not subtract from one.
+
+```{r}
+1 - logistic_normal_integral(30, 1)                  # by subtraction
+logistic_normal_integral(-30, 1, relative = TRUE)    # by symmetry, tilted
+```
+
+It is not needed where \(\eta \ge -v/2\), where nothing is tilted, nor where
+the value is not small (at \(K = 24\) the default is good to \(10^{-10}\) in
+relative terms for any value above about \(6 \times 10^{-7}\)), nor for a
+difference of probabilities such as a risk difference, where the absolute error
+is what counts. It is not the default, since on every argument with
+\(\eta < -v/2\) it gives up the proved rounding bound (the rounding of the
+tilted argument, of `exp()`, and of the product lies outside it), the exact
+complement \(\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1\), the form
+of a normal mixture for which the mediation formulas are stated, and the
+identity of results across platforms. The help page of
+`logistic_normal_integral()` gives the measured errors and the details.
 
 ## Cross-validation: mixture CDF at a point
 
@@ -166,33 +184,25 @@ Both approximations are within their certified error bounds.
 
 ## Theoretical foundation
 
-For \(K = 1, \ldots, 11\) the weights and scales are the certified
-global minimax, proved to equioscillate and to be the unique global
-minimiser via the varisolvency of the mixture family. Every certified tuple
-is independently checkable from the audit deposit in `inst/certs/`, whose
-README records the provenance and carries a verification snippet. (Monahan
-and Stefanski conjectured the equioscillation and computed the
-\(K \le 8\) values numerically.) The proofs, the certification algorithm,
-and the numerical results are given in full in the accompanying preprint,
-Li (2026), "Certified minimax normal-scale mixtures for the logistic-normal
-integral", [arXiv:2611.32270](https://arxiv.org/abs/2611.32270).
+Monahan and Stefanski conjectured the equioscillation and computed the
+\(K \le 8\) values numerically. The accompanying preprint, Li (2026),
+"Certified minimax normal-scale mixtures for the logistic-normal integral",
+[arXiv:2611.32270](https://arxiv.org/abs/2611.32270), proves the following for
+every \(K \ge 1\).
 
-The certified results for \(K = 1, \ldots, 11\):
-1. **Existence:** for every \(K \ge 1\) a minimiser exists in the closure of the
-   mixture family, and for \(K = 1, \ldots, 11\) it lies in the family itself,
-   with no vanishing weight and no coincident scales.
-2. **Equioscillation:** the error has exactly \(2K\) alternating
-   extrema on \((0, \infty)\) (proved).
-3. **Global minimality:** each certified solution is the unique global
-   minimax, via the varisolvency of the mixture family (its tangent space
-   is an exponential-sum Chebyshev system, so the best uniform
-   approximation is unique). This does not affect the certified error
-   bound, which the shipped mixture is directly verified to meet.
+1. **Existence and interior attainment:** a best \(K\)-term mixture exists,
+   with \(K\) positive weights and \(K\) distinct scales.
+2. **Equioscillation:** its error has exactly \(2K\) alternating extrema of
+   equal magnitude on \((0, \infty)\).
+3. **Uniqueness:** it is the unique global minimiser.
+4. **Strict descent:** \(\Delta_{K+1}^\star < \Delta_K^\star\).
 
-For \(K = 12, \ldots, 30\) the constants are computed to 100 digits and
-satisfy the same four certification criteria (all weights positive and the
-scales distinct, a strict improvement on every lower order, strict
-equioscillation at \(2K\) points, and agreement of the extrema to at least 50
-digits). Their whole-line error bounds are verified in multiple-precision
-arithmetic (Python mpmath at 140 digits), and each is recorded with its
-provenance in `inst/certs/`.
+The shipped weights and scales are these minimax mixtures computed to 100
+significant digits for every \(K = 1, \ldots, 30\). The bound
+\(\Delta_K^\star\) of each order is the supremum of the error of the shipped
+decimal constants, proved in Arb ball arithmetic and rounded up, so it holds for
+the shipped constants whatever their last digits. The audit deposit in
+`inst/certs/` records the provenance and carries a verification snippet, and
+`inst/solver/` holds the scripts that computed the constants and proved the
+bounds. The proofs, the certification algorithm, and the numerical results are
+given in full in the preprint.

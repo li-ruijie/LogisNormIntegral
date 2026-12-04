@@ -18,10 +18,12 @@ A list of length 30. Elements \verb{K1, ..., K30} (strict positive certs) each h
 \item \code{scales}: numeric vector of length K (distinct, positive).
 }
 
-For K = 1, ..., 11, these are the certified global minimax of the
-approximation problem \eqn{\inf_{f \in F_K} \sup_z |\Lambda(z) - f(z)|}, proved to
-equioscillate and to be the unique global minimiser (via varisolvency), with the
-results set out in the package vignette.
+For every K the best K-term mixture of the approximation problem
+\eqn{\inf_{f \in F_K} \sup_z |\Lambda(z) - f(z)|} exists, has positive
+weights and distinct scales, is the unique minimiser, and has an error that
+equioscillates at exactly 2K points, and the minimax error falls strictly
+with K, as set out in the package vignette. The decimal constants of
+\verb{inst/certs/} are these minimax mixtures computed to 100 significant digits.
 Source: 100-digit Newton equioscillation
 solves (\code{mp.dps = 160}) for K = 1..11, the K = 11 solve seeded by
 Sturm-seeded CMA-ES + chain LM + sequential 200k LM in 100-digit arithmetic
@@ -31,10 +33,7 @@ K = 1..8 solves reproduce the published values of Monahan & Stefanski
 K = 9 and K = 10 solves are seeded by CMA-ES + Remez and by
 perturbed-reference iterated Remez respectively.
 
-For K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
-same four certification criteria, with all weights positive, distinct
-scales, a strict improvement on every lower order, and strict
-equioscillation at 2K points. Each order is extrapolated from the three
+For K = 12, ..., 30 each order is extrapolated from the three
 orders below it and solved by Remez exchange with an exact-Jacobian Newton
 step at 160 or more digits, then confirmed by the same 100-digit Newton
 equioscillation solve (\code{mp.dps = 160}), all in Python mpmath.

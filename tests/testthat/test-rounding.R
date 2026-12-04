@@ -106,7 +106,7 @@ test_that("arguments recycle, keep their attributes, and propagate missing value
     expect_identical(logistic_normal_integral(1L, 2L), logistic_normal_integral(1, 2))
 })
 
-test_that("arguments outside the proved range fall back on the plain sum", {
+test_that("arguments outside the proved range fall back on the reflected sum", {
     expect_identical(logistic_normal_integral(c(-Inf, Inf), 1), c(0, 1))
     expect_equal(logistic_normal_integral(3, Inf), 0.5, tolerance = 1e-15)
     expect_equal(logistic_normal_integral(2^501, 2^1002), 0.841344746068543, tolerance = 1e-13)

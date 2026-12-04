@@ -18,21 +18,19 @@ normal integral and Zwegers' Mordell integral yields exact asymptotic Taylor
 expansions. Accuracy varies across the parameter space (notably at the
 crossover variance v ~ 6.0), which can destabilise confidence-interval bounds.
 \item \strong{Uniform Minimax Normal Scale Mixture}: A K-term minimax mixture
-(Monahan & Stefanski 1992, certified in this project for every
-K = 1, ..., 30)
-gives a uniform absolute error <= Delta_K* across the entire parameter space
-in exact arithmetic, and the returned double adds a proved rounding error
+(Monahan & Stefanski 1992), shipped for every K = 1, ..., 30, gives a
+uniform absolute error <= Delta_K* across the entire parameter space in
+exact arithmetic, and the returned double adds a proved rounding error
 of at most \eqn{2^{-54} + 1.74 \times 10^{-18}} to it.
-For K = 1, ..., 11 these are the certified global minimax, proved to
-equioscillate at 2K points and to be the unique global minimiser via the
-varisolvency of the mixture family (see the package vignette). For
-K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
-same four certification criteria, with all weights positive, distinct
-scales, a strict improvement on every lower order, and strict
-equioscillation at 2K points. Monahan & Stefanski conjectured the
-equioscillation and computed the K <= 8 values numerically. The error
-bound Delta_K* is a verified property of the shipped mixture, independent
-of the optimality claim.
+For every K the best K-term mixture exists, has positive weights and
+distinct scales, is the unique global minimiser, and has an error that
+equioscillates at exactly 2K points, and the minimax error falls
+strictly with K. Monahan & Stefanski conjectured the equioscillation and
+computed the K <= 8 values numerically, and the proofs are in Li (2026),
+arXiv:2611.32270. The shipped weights and scales are these minimax
+mixtures computed to 100 significant digits, and the bound Delta_K* of
+each order is proved in ball arithmetic for the shipped decimals
+themselves.
 }
 }
 \details{
@@ -51,20 +49,20 @@ K = 9 \tab 3.657e-10 \tab K = 19 \tab 5.716e-17 \tab K = 29 \tab 5.459e-23 \cr
 K = 10 \tab 6.647e-11 \tab K = 20 \tab 1.347e-17 \tab K = 30 \tab 1.450e-23
 }
 Each bound is the supremum over the real line of the error of the shipped
-decimal constants, rounded up at its last stored digit and verified in
-multiple-precision arithmetic (Python mpmath at 140 digits), and
-\code{minimax_error()} returns it at full double precision.
+decimal constants, rounded up at its last stored digit and proved in ball
+arithmetic (the Arb library, by \code{inst/solver/rigorous_bound_arb.py}), and
+\code{minimax_error()} returns it rounded up to a double.
 The default order is 24, the lowest whose bound lies below
 \eqn{2^{-64} \approx 5.42 \times 10^{-20}}. Each bound holds for the mixture
 of the stored decimal constants in exact arithmetic. The bound on the double
 that the functions return is given in the next section.
-See \code{vignette("certified-minimax")} for the equioscillation, local-minimality,
-and global-uniqueness (varisolvency) results.
+See \code{vignette("certified-minimax")} for the existence, equioscillation,
+uniqueness, and strict-descent results.
 
 Every function that takes an order \code{K} accepts a single whole number of at
 least 1. A whole number above 30 is set to 30 with a warning, since 30 is
 the highest order shipped and the rounding of the returned double exceeds
-\eqn{\Delta_K^\star} from K = 20 on.
+\eqn{\Delta_K^\star} from K = 19 on.
 }
 \section{Accuracy of the returned double}{
 
@@ -87,27 +85,39 @@ of the stored 100-digit constants. The proof of this bound assumes IEEE 754
 double arithmetic with rounding to nearest, no wider intermediate precision,
 and no fusing of a multiplication with an addition, and it assumes nothing
 about \code{pnorm()}. The evaluation runs in compiled code whose source forbids
-such fusing. When the package is loaded, that code is checked against stored
-reference values, and if the check fails an R implementation of the same
-operations runs in its place, more slowly and with the same bound, and a
-startup message says so. Here
+such fusing. When the package is loaded, a run-time test checks that the
+compiled code rounds a product and a subtraction separately, since a
+compiler option can override the source, and that it rounds a square root
+once, and the compiled code is checked against stored reference values. If
+any check fails, an R implementation of the same operations runs in its
+place, more slowly and with the same bound, provided that it passes the
+reference check itself, and a startup message says so when the package is
+attached. If neither passes, the startup message says that the proved rounding bound does not
+hold on that platform. Here
 \eqn{2^{-54} \approx 5.55 \times 10^{-17}} is the rounding of a number in
 \eqn{[1/2, 1)} to a double, which no double-precision result can avoid, and
 \eqn{2^{-59} < 1.74 \times 10^{-18}} bounds all the arithmetic before it. The
 total bound is at most \eqn{1.15 \times 10^{-16}} at K = 19,
 \eqn{7.08 \times 10^{-17}} at K = 20, and \eqn{5.81 \times 10^{-17}} at
 K = 22, and it lies below \eqn{10^{-16}} exactly for K = 20, ..., 30. From
-K = 20 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
+K = 19 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
 constants and the table that the proof relies on are shipped as exact text
 in \code{inst/certs/dd_constants.csv} and \code{inst/certs/phi_table.csv}, and the
 proof is given in the accompanying paper.
 
-Outside that range (a non-finite argument, \eqn{|\eta| > 2^{500}},
-\eqn{v > 2^{500}}, or \eqn{v < 0}) the functions return the sum of the
-products \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})} formed in double
-precision with \code{pnorm()},
-reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
-is proved for that value.
+Outside that range, for a non-finite argument or for
+\eqn{|\eta| > 2^{500}} or \eqn{v > 2^{500}}, the functions return the
+reflected sum of the products
+\eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})}, formed in double precision
+with \code{pnorm()} at \eqn{-|\eta|} and subtracted from one for
+\eqn{\eta > 0}, and no bound is proved for that value. The sum gives the
+limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta}, 1/2 up
+to rounding for a finite \eqn{\eta} with an infinite \eqn{v}, and 0 for
+\code{logistic_normal_integral(-1e308, 1e308)}. An infinite \eqn{\eta} with an
+infinite \eqn{v} gives \code{NaN}, since the integral has no limit there, and a
+missing argument gives \code{NA}. A negative \code{v} is not a variance, and
+\code{\link[=logistic_normal_integral]{logistic_normal_integral()}} returns \code{NaN} at every such element, with one
+warning for the call.
 }
 
 \section{Choosing the order and the method}{
@@ -118,22 +128,29 @@ Two arguments trade speed against accuracy. They are the order \code{K} and, in
 \strong{The method decides what is known about the last digits.}
 \code{method = "double-double"}, the default, is the evaluation of the previous
 section. Its result carries the proved bound
-\code{minimax_error(K, rounding = TRUE)}. \code{method = "direct"} forms the sum of
-\code{w * pnorm()} in double precision. No rounding bound is proved for it, since
-none is documented for \code{pnorm()}, and \code{minimax_error(K, rounding = TRUE)}
-does not apply to it. Measured against 256-bit values at 1.75 million
-arguments, the direct sum was up to \eqn{2.93 \times 10^{-16}} from the
-integral at orders 20 to 30, five times the rounding that no double can
-avoid, and more than \eqn{10^{-16}} from it at about one argument in a
-hundred.
+\code{minimax_error(K, rounding = TRUE)}. \code{method = "direct"} forms the
+reflected sum, the sum of \code{w * pnorm()} in double precision at
+\eqn{-|\eta|}, subtracted from one for \eqn{\eta > 0}. No rounding bound is
+proved for it, since none is documented for \code{pnorm()}, and
+\code{minimax_error(K, rounding = TRUE)} does not apply to it. Measured against
+256-bit values at 1.75 million arguments at the orders 20, 22, 24, and 30
+(the run \verb{Rscript Rounding.R full} of \code{inst/reproduction}), it was up to
+\eqn{2.80 \times 10^{-16}} from the integral, and more than
+\eqn{10^{-16}} from it at about one argument in a hundred, a share that
+depends on how the arguments are drawn. A search directed at it found
+\eqn{3.52 \times 10^{-16}} at K = 30, more than six times the rounding that
+no double can avoid. These figures are observations, and no maximum is
+known.
 
 \strong{The order decides the error of the mixture itself}, the bound
 \eqn{\Delta_K^\star} of the table above, and the cost of either method is
-proportional to K. Raising the order helps only until \eqn{\Delta_K^\star}
-falls below the rounding of the method. For the default that is K = 20,
-and from K = 24 on a higher order changes the total bound by less than one
-part in a thousand. For the direct sum it is K = 19, beyond which its
-rounding hides any gain.
+proportional to K. Raising the order helps only while \eqn{\Delta_K^\star}
+is not small against the rounding of the method. For the default,
+\eqn{\Delta_K^\star} falls below the rounding term at K = 19, the total
+bound falls below \eqn{10^{-16}} at K = 20, and from K = 24 on a higher
+order changes the total bound by less than one part in a thousand. For the
+reflected sum the limit is K = 19, beyond which its rounding hides any
+gain.
 
 \tabular{lll}{
 \strong{Requirement} \tab \strong{Choice} \tab \strong{Error of the returned double} \cr
@@ -142,7 +159,8 @@ default method, K = 24 \tab at most \eqn{5.73 \times 10^{-17}}, proved \cr
 The same, at the lowest cost \tab default method, K = 20 \tab
 at most \eqn{7.08 \times 10^{-17}}, proved \cr
 The last digits are immaterial \tab \code{"direct"}, K = 19 \tab
-about \eqn{3 \times 10^{-16}}, measured \cr
+no proved bound, up to \eqn{3.52 \times 10^{-16}} observed at orders
+20 to 30 \cr
 Statistical work to ten digits \tab either method, K = 11 \tab
 at most \eqn{1.26 \times 10^{-11}}, where rounding is negligible \cr
 Statistical work to eight digits \tab either method, K = 8 \tab

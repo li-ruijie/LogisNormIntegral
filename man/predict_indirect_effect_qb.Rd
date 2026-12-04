@@ -18,26 +18,48 @@ predict_indirect_effect_qb(
 )
 }
 \arguments{
-\item{outcome_model}{A fitted binomial GLM predicting Y.}
+\item{outcome_model}{A binomial (or quasibinomial) model with the logit link,
+fitted by \code{\link[stats:glm]{stats::glm()}}, predicting Y. The mediator must enter its linear
+predictor linearly, as the variable itself, alone or in an interaction with
+other terms, since the logistic-normal integral is the mean of the outcome
+only then. A model with another link, a term that transforms the mediator,
+such as \code{I(med^2)} or \code{pmax(med, 0)}, an offset, or an aliased coefficient
+is refused.}
 
-\item{mediator_model}{A fitted linear model predicting the continuous mediator M.}
+\item{mediator_model}{A linear model fitted by \code{\link[stats:lm]{stats::lm()}}, or by
+\code{\link[stats:glm]{stats::glm()}} with the gaussian family and the identity link, predicting the
+continuous mediator M, as the response of the model. A model with an
+offset, prior weights, or an aliased coefficient is refused.}
 
-\item{treat_val}{Numeric value of the treatment condition (e.g., 1).}
+\item{treat_val}{Value of the treatment condition (e.g., 1, or a level such as
+\code{"treated"} when the treatment is a factor).}
 
-\item{control_val}{Numeric value of the control condition (e.g., 0).}
+\item{control_val}{Value of the control condition (e.g., 0).}
 
 \item{covar_vals}{A named list or single-row data.frame giving one covariate
-profile to condition on. Multi-row input is rejected. To aggregate across
-individuals, call once per profile and average the draws (see the group
+profile to condition on. It must give a value for every covariate of the
+two models, that is, every variable of their formulas, other than the
+treatment and the mediator, that is a column of the data they were fitted
+to, a factor by one of its levels. The terms of the models are evaluated
+on the profile as \code{\link[stats:predict]{stats::predict()}} evaluates them on new data, so a term
+that depends on the whole sample, such as \code{I(x - mean(x))}, must be
+computed as a column of the data before the models are fitted. Multi-row
+input is rejected. To aggregate across individuals, call once per profile
+with the same parameter draws and average the draws (see the group
 g-computation example).}
 
-\item{treatment_var}{Character string naming the treatment variable.}
+\item{treatment_var}{Character string naming the treatment variable, which
+must be a predictor of \code{mediator_model}.}
 
-\item{mediator_var}{Character string naming the mediator variable.}
+\item{mediator_var}{Character string naming the mediator variable, which
+must be the response of \code{mediator_model} and a predictor of
+\code{outcome_model}.}
 
-\item{n_sim}{Number of Quasi-Bayesian Monte Carlo simulations (default 10000).}
+\item{n_sim}{Number of Quasi-Bayesian Monte Carlo simulations, a whole number
+of at least 2 (default 10000).}
 
-\item{alpha}{Significance level for confidence intervals (default 0.05).}
+\item{alpha}{Significance level for confidence intervals, strictly between 0
+and 1 (default 0.05).}
 
 \item{return_draws}{Logical. If \code{TRUE}, returns the raw Quasi-Bayesian
 Monte Carlo simulation draws (default \code{FALSE}).}
@@ -114,14 +136,18 @@ cat("Individual OR 95\% CI:", quantile(OR_NIE, c(0.025, 0.975)), "\n")
 # ---------------------------------------------------------
 # Example C: Group CI (G-computation across the sample)
 # ---------------------------------------------------------
-# To compute the group expected potential outcomes without bias, evaluate the
-# integral for every individual and average them per simulation draw.
+# To compute the group expected potential outcomes, evaluate the integral for
+# every individual at the same parameter draws and average them per draw. The
+# seed is reset before each call so that every call makes the same draws.
+# Without it each individual would get independent draws, the parameter
+# uncertainty would average away, and the interval would be far too narrow.
 n_sim <- 10000
 group_Y_1_M_1 <- numeric(n_sim)
 group_Y_1_M_0 <- numeric(n_sim)
 
 # Loop over a subset of individuals (first 50) for illustration
 for (i in 1:50) {
+  set.seed(2026)
   res_i <- predict_indirect_effect_qb(
     outcome_model = mod_y,
     mediator_model = mod_m,

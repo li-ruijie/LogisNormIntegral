@@ -174,11 +174,13 @@ def check_proof_constants(certs):
     ok &= increment <= Fraction(9192, 10000) * ARITHMETIC_BOUND
     remainder = 262 * D_MAX ** 10 / factorial[10]
     ok &= remainder <= Fraction(1, 2 ** 83)
-    per_term = increment + remainder + Fraction(253, 100) * U * U + Fraction(1, 2 ** 102)
+    per_term = (increment + remainder + Fraction(253, 100) * U * U + Fraction(1, 2 ** 102)
+                + Fraction(1, 2 ** 999))
     ok &= per_term <= Fraction(92, 100) * ARITHMETIC_BOUND
-    # Everything before the final rounding.
-    total = (1 + U) * (per_term * (1 + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 95) + 20 * U * U
-                       + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 499)
+    # Everything before the final rounding, with the bound 0.92 * 2^-59 for each term.
+    epsilon_phi = Fraction(92, 100) * ARITHMETIC_BOUND
+    total = (1 + U) * (epsilon_phi * (1 + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 95) + 20 * U * U
+                       + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 499) * (1 + U)
     ok &= total + Fraction(1, 10 ** 99) <= Fraction(9201, 10000) * ARITHMETIC_BOUND
     ok &= ARITHMETIC_BOUND < Fraction(174, 10 ** 20)
     # The pair arithmetic of the products and of the accumulation, in units of u^2.
@@ -193,9 +195,13 @@ def check_proof_constants(certs):
     rounding = Fraction(1, 2 ** 54) + ARITHMETIC_BOUND
     below = [k for k in sorted(deltas) if rounding + deltas[k] < Fraction(1, 10 ** 16)]
     orders_ok = below == list(range(20, 31))
-    print(f"T   2^-54 + 2^-59 + Delta_K < 1e-16 exactly for K = {below[0]}, ..., {below[-1]} "
-          f"(K = 20 gives {float(rounding + deltas[20]):.4e}, K = 24 gives "
-          f"{float(rounding + deltas[24]):.4e}): {'PROVED' if orders_ok else 'FAIL'}")
+    if orders_ok:
+        print(f"T   2^-54 + 2^-59 + Delta_K < 1e-16 exactly for K = {below[0]}, ..., {below[-1]} "
+              f"(K = 20 gives {float(rounding + deltas[20]):.4e}, K = 24 gives "
+              f"{float(rounding + deltas[24]):.4e}): PROVED")
+    else:
+        print(f"T   2^-54 + 2^-59 + Delta_K < 1e-16 holds for the orders {below}, "
+              f"expected 20 to 30: FAIL")
     return ok and orders_ok
 
 

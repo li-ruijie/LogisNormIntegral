@@ -34,8 +34,11 @@ echo "START $(date -u +%Y-%m-%dT%H:%M:%SZ) staging orders 1 to $N in $STAGE"
         kk=$(printf '%02d' "$k")
         if [ -s "$HP_DIR/minimax_k${k}_hp.csv" ]; then
             cp "$HP_DIR/minimax_k${k}_hp.csv" "$STAGE/minimax_k${kk}.csv"
+            grep -q '^Delta_K=' "$HP_DIR/minimax_k${k}_hp_delta.txt" \
+                || { echo "K=$k: no Delta_K in $HP_DIR/minimax_k${k}_hp_delta.txt" >&2; exit 1; }
             delta=$(grep '^Delta_K=' "$HP_DIR/minimax_k${k}_hp_delta.txt" | cut -d= -f2)
-            digits=$(printf '%s' "$delta" | sed 's/^0\.0*//' | tr -d '\n' | wc -c | tr -d ' ')
+            digits=$("$PY" -c 'import sys; from decimal import Decimal
+print(len(Decimal(sys.argv[1]).as_tuple().digits))' "$delta")
         else
             cp "$CERTS/minimax_k${kk}.csv" "$STAGE/minimax_k${kk}.csv"
             delta=$(awk -F, -v k="$k" '$1 == k { print $2 }' "$CERTS/deltas.csv")

@@ -13,30 +13,38 @@ logistic_normal_integral(
 )
 }
 \arguments{
-\item{eta}{Mean of the Gaussian predictor (scalar or vector).}
+\item{eta}{Mean of the Gaussian predictor (scalar, vector, or array).}
 
-\item{v}{Variance of the Gaussian predictor (scalar or vector).}
+\item{v}{Variance of the Gaussian predictor (scalar, vector, or array). A
+negative \code{v} gives \code{NaN} at that element, with one warning for the call.
+Both \code{eta} and \code{v} must be numeric, or logical so that a bare \code{NA} passes,
+and anything else stops with an error. They are recycled to the length of
+the longer, with one warning when that length is not a multiple of the
+shorter.}
 
 \item{K}{Integer in 1..30, giving the approximation order. A whole number
 above 30 is set to 30 with a warning. Default 24, the lowest order whose
 certified bound lies below \eqn{2^{-64}}.}
 
 \item{relative}{\code{TRUE} to evaluate arguments with \code{eta < -v / 2} through the
-exponential-tilt identity, which bounds the relative error. Default
-\code{FALSE}, the mixture itself.}
+exponential-tilt identity, which bounds the relative error (see the
+section on small values). Default \code{FALSE}, the mixture itself.}
 
 \item{method}{\code{"double-double"}, the default, evaluates the mixture in
 double-double arithmetic, with the proved rounding bound described above.
-\code{"direct"} forms the sum of \code{w * pnorm()} in double precision at
-\eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
-against 256-bit values at 1.75 million arguments, it was up to
-\eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
-\code{minimax_error(K, rounding = TRUE)} does not apply to it. The section on
-choosing the order and the method in \link{logistic_normal} says when each
-is the better choice.}
+\code{"direct"} returns the reflected sum, the sum of \code{w * pnorm()} formed in
+double precision at \eqn{-|\eta|} and subtracted from one for
+\eqn{\eta > 0}. It carries no proved rounding bound, and
+\code{minimax_error(K, rounding = TRUE)} does not apply to it. Its largest
+observed distance from the integral is \eqn{3.52 \times 10^{-16}}, found
+by a search directed at it at K = 30, and no maximum is known. The
+section on choosing the order and the method in \link{logistic_normal} says
+when each is the better choice.}
 }
 \value{
-The approximated integral, vectorised over (eta, v).
+A double vector, the approximated integral, vectorised over
+(eta, v). It carries the names and dimensions of the longer argument and
+no other attribute.
 }
 \description{
 Computes
@@ -46,8 +54,8 @@ using the K-term certified minimax mixture approximation to \eqn{\Lambda}.
 \details{
 In exact arithmetic the mixture \eqn{\widehat{I}_K} of the stored constants
 satisfies \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
-where \eqn{\Delta_K^\star} is the certified bound returned by
-\code{minimax_error()} (for K <= 11 the proved global minimax).
+where \eqn{\Delta_K^\star} is the proved bound returned by
+\code{minimax_error()}.
 
 The mixture is evaluated in double-double arithmetic and rounded to a double
 once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
@@ -59,34 +67,116 @@ arithmetic alone, so it is within
 value of \code{minimax_error(K, rounding = TRUE)}. That total is at most
 \eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
 bound is proved. The section on the returned double in \link{logistic_normal}
-gives the details.
+gives the details, including the values returned at infinite, huge, and
+missing arguments.
 
-The bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
-\eqn{e^{\eta + v/2}} while the mixture decays faster, so the relative
-error of the mixture tends to one there and every significant digit is
-lost. With \code{relative = TRUE}, every argument with
-\eqn{\eta < -v/2} is evaluated through the exact identity
+The bound is absolute, and a small value of the integral can lose all its
+relative accuracy. With \code{relative = TRUE} the small values are evaluated
+through an exact identity that bounds the relative error instead. The
+section below says when to use it.
+}
+\section{Small values and relative accuracy}{
+
+\strong{What \code{relative = TRUE} does.} The bound \eqn{\Delta_K^\star} is
+absolute. As \eqn{\eta \to -\infty} the integral decays like
+\eqn{e^{\eta + v/2}}, while the mixture decays like a Gaussian tail, so the
+relative error of the mixture tends to one and every significant digit is
+lost. With \code{relative = TRUE} every argument with \eqn{\eta < -v/2} is
+evaluated through the exact identity
 \deqn{I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v),}
 which follows from \eqn{\Lambda(x) = e^{x} \Lambda(-x)}, and every other
-argument is evaluated as usual. In exact arithmetic the relative error is
-then at most \eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the
-value \code{minimax_relative_error()} bounds. The proved rounding bound covers
-the mixture factor \eqn{\widehat{I}_K(-\eta - v, v)} alone. The rounding of
-the tilted argument \eqn{-\eta - v}, of \code{exp()}, and of the product lies
-outside it, so no bound is proved for the tilted result in double precision.
-This serves uses that need small values
-of the integral to a fixed relative accuracy, such as the Gauss-Fermi
-integral of semiconductor physics, which is \eqn{I(\eta, v)} with
-\eqn{\eta} the reduced Fermi level and \eqn{v} the squared width of a
-Gaussian density of states. The default stays \code{FALSE}, since the mixture
-satisfies \eqn{\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1}, the
-weights summing to one, and is the expression the mediation formulas are
-stated for.
+argument is evaluated as usual. The second factor is at least
+\eqn{I(-v/2, v)}, so in exact arithmetic the absolute bound becomes the
+relative bound \eqn{\Delta_K^\star / I(-v/2, v)}, which holds at every
+\eqn{\eta}, depends on \eqn{v} alone, and is returned by
+\code{\link[=minimax_relative_error]{minimax_relative_error()}}.
+
+The relative errors measured at \eqn{v = 1} show the effect. The two middle
+columns are the default evaluation at K = 11 and K = 24, and the last
+column is the tilted evaluation, the worse of the two orders.
+\tabular{rrrrr}{
+\eqn{\eta} \tab \eqn{I(\eta, 1)} \tab K = 11 \tab K = 24 \tab
+\code{relative = TRUE} \cr
+\eqn{-5} \tab 1.1e-2 \tab 2e-13 \tab 0 \tab below 5e-16 \cr
+\eqn{-10} \tab 7.5e-5 \tab 5e-9 \tab 0 \tab below 3e-13 \cr
+\eqn{-20} \tab 3.4e-9 \tab 1e-3 \tab 9e-13 \tab below 3e-12 \cr
+\eqn{-30} \tab 1.5e-13 \tab 0.67 \tab 5e-8 \tab below 3e-13 \cr
+\eqn{-40} \tab 7.0e-18 \tab 1.0 \tab 6e-3 \tab 0 \cr
+\eqn{-60} \tab 1.4e-26 \tab 1.0 \tab 0.93 \tab 0
 }
+
+\strong{When to use it.} Use \code{relative = TRUE} when the answer is a small
+probability that will be divided, logged, or multiplied by something large.
+Such uses include risk ratios and odds ratios of rare outcomes,
+log-likelihood contributions \eqn{\log I} of rare events, upper tails, and
+the Gauss-Fermi integral of semiconductor physics in the nondegenerate
+regime, which is \eqn{I(\eta, v)} with \eqn{\eta} the reduced Fermi level
+and \eqn{v} the squared width of a Gaussian density of states. At K = 24
+the ratio \eqn{I(-24, 1) / I(-25, 1)} is 2.718281827558 by default and
+2.718281828168 with \code{relative = TRUE}, the latter correct to the digits
+shown. For an upper tail \eqn{1 - I(\eta, v)} at a large \eqn{\eta},
+compute \code{logistic_normal_integral(-eta, v, relative = TRUE)}, which equals
+it by symmetry, and do not subtract from one.
+
+\strong{When it is not needed.} Where \eqn{\eta \ge -v/2} nothing is tilted,
+and the result is identical to the default. Where the value is not small
+the default already suffices. At K = 24 it is good to \eqn{10^{-10}} in
+relative terms for any value above about \eqn{6 \times 10^{-7}}, and at
+K = 11 the same needs a value above about 0.1. For a difference of
+probabilities, such as a risk difference or an indirect effect on the
+difference scale, the absolute error is what counts, and the tilt brings
+nothing.
+
+\strong{Why it is not the default.} In exact arithmetic tilting costs nothing,
+since for \eqn{\eta < -v/2} the tilted error is at most
+\eqn{e^{\eta + v/2} \Delta_K^\star}. In double precision it has these
+costs.
+\enumerate{
+\item The proved rounding bound is lost on every argument with
+\eqn{\eta < -v/2}, which for a small \eqn{v} is nearly half of all
+arguments, values near one half included. The bound covers the mixture
+factor \eqn{\widehat{I}_K(-\eta - v, v)} alone, and the rounding of the
+tilted argument \eqn{-\eta - v}, of \code{exp()}, and of the product lies
+outside it. Measured at K = 24 for \eqn{v} = 0.01, 0.25, 1, and 9, on
+4000 arguments at each with \eqn{\eta} between \eqn{-v/2 - 3} and
+\eqn{-v/2}, the default was within 1.0 unit of \eqn{2^{-53}} in relative
+terms and the tilted value within 2.2 to 3.0 units, with nothing proved.
+\item The exact complement is lost. By default the values at \eqn{\eta}
+and \eqn{-\eta} sum to exactly one, and with the tilt they miss it by
+rounding.
+\item The tilted function is no longer a mixture of normal distribution
+functions. It has a seam at \eqn{\eta = -v/2}, where its derivative
+jumps by an amount of the order of \eqn{\Delta_K^\star}, and the
+formulas of mediation effects, their derivatives, and the collapse over
+several mediators are stated for the untilted sum.
+\item \code{exp()} differs between mathematical libraries in the last bit, so
+tilted results need not be identical across platforms.
+\item The guarantee weakens as \eqn{v} grows. At K = 11 it is at most
+\eqn{3.17 \times 10^{-11}} at \eqn{v = 1}, \eqn{6.07 \times 10^{-9}} at
+\eqn{v = 36}, and \eqn{2.82 \times 10^{-5}} at \eqn{v = 100}, and at
+K = 24 it is at most \eqn{1.21 \times 10^{-19}},
+\eqn{2.32 \times 10^{-17}}, and \eqn{1.08 \times 10^{-13}}. For a large
+\eqn{v}, raise K and read the guarantee from
+\code{\link[=minimax_relative_error]{minimax_relative_error()}}.
+}
+}
+
 \examples{
 # E[Lambda(Y)], Y ~ N(eta, v), via the certified mixture
 logistic_normal_integral(0, 1)                  # 0.5 by symmetry
 logistic_normal_integral(c(-1, 0, 1), v = 2, K = 11)
-# A small value, to relative accuracy
-logistic_normal_integral(-30, 1, K = 11, relative = TRUE)
+
+# A ratio of two rare probabilities needs relative accuracy
+rare <- logistic_normal_integral(c(-24, -25), 1)
+tilted <- logistic_normal_integral(c(-24, -25), 1, relative = TRUE)
+print(rare[1] / rare[2], digits = 13)      # 2.718281827558
+print(tilted[1] / tilted[2], digits = 13)  # 2.718281828168, correct
+
+# An upper tail 1 - I(30, 1), by symmetry and not by subtraction
+1 - logistic_normal_integral(30, 1)                # 1.54321e-13, 4th digit wrong
+logistic_normal_integral(-30, 1, relative = TRUE)  # 1.542811e-13
+
+# The relative guarantee weakens as v grows, and a higher order restores it
+minimax_relative_error(c(1, 36, 100), K = 11)  # <= 3.17e-11, 6.07e-9, 2.82e-5
+minimax_relative_error(c(1, 36, 100), K = 24)  # <= 1.21e-19, 2.32e-17, 1.08e-13
 }

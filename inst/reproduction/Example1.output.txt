@@ -39,7 +39,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 100:
     minimax K=24 (default)  NIE = +0.409197  CI = [+0.363506, +0.468923]  bias = -6.407e-03  time =  0.009s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.409197  CI = [+0.363506, +0.468923]  bias = -6.407e-03  time =  0.008s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.409197  CI = [+0.363506, +0.468923]  bias = -6.407e-03  time =  0.008s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.409197  CI = [+0.363506, +0.468923]  bias = -6.407e-03  time =  0.001s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.409197  CI = [+0.363506, +0.468923]  bias = -6.407e-03  time =  0.000s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.409198  CI = [+0.363506, +0.468925]  bias = -6.407e-03  time =  0.000s   (fixed rule, no error bound)
@@ -51,7 +51,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 1000:
     minimax K=24 (default)  NIE = +0.410669  CI = [+0.342785, +0.470620]  bias = -4.936e-03  time =  0.002s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.410669  CI = [+0.342785, +0.470620]  bias = -4.936e-03  time =  0.001s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.410669  CI = [+0.342785, +0.470620]  bias = -4.936e-03  time =  0.001s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.410669  CI = [+0.342785, +0.470620]  bias = -4.936e-03  time =  0.002s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.410669  CI = [+0.342785, +0.470620]  bias = -4.936e-03  time =  0.001s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.410669  CI = [+0.342785, +0.470622]  bias = -4.935e-03  time =  0.001s   (fixed rule, no error bound)
@@ -63,7 +63,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 10000:
     minimax K=24 (default)  NIE = +0.411232  CI = [+0.349110, +0.469513]  bias = -4.372e-03  time =  0.018s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.411232  CI = [+0.349110, +0.469513]  bias = -4.372e-03  time =  0.010s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.411232  CI = [+0.349110, +0.469513]  bias = -4.372e-03  time =  0.010s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.411232  CI = [+0.349110, +0.469513]  bias = -4.372e-03  time =  0.014s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.411232  CI = [+0.349110, +0.469513]  bias = -4.372e-03  time =  0.009s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.411233  CI = [+0.349110, +0.469521]  bias = -4.372e-03  time =  0.007s   (fixed rule, no error bound)
@@ -78,7 +78,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 100:
     minimax K=24 (default)  NIE = +0.313346  CI = [+0.234606, +0.403923]  bias = -9.369e-03  time =  0.000s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.313346  CI = [+0.234606, +0.403923]  bias = -9.369e-03  time =  0.001s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.313346  CI = [+0.234606, +0.403923]  bias = -9.369e-03  time =  0.001s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.313346  CI = [+0.234606, +0.403923]  bias = -9.369e-03  time =  0.000s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.313346  CI = [+0.234606, +0.403923]  bias = -9.369e-03  time =  0.001s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.313347  CI = [+0.234606, +0.403925]  bias = -9.368e-03  time =  0.000s   (fixed rule, no error bound)
@@ -90,7 +90,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 1000:
     minimax K=24 (default)  NIE = +0.317154  CI = [+0.215489, +0.400244]  bias = -5.561e-03  time =  0.002s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.317154  CI = [+0.215489, +0.400244]  bias = -5.561e-03  time =  0.001s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.317154  CI = [+0.215489, +0.400244]  bias = -5.561e-03  time =  0.001s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.317154  CI = [+0.215489, +0.400244]  bias = -5.561e-03  time =  0.002s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.317154  CI = [+0.215489, +0.400244]  bias = -5.561e-03  time =  0.001s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.317155  CI = [+0.215489, +0.400245]  bias = -5.560e-03  time =  0.001s   (fixed rule, no error bound)
@@ -102,7 +102,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 10000:
     minimax K=24 (default)  NIE = +0.317820  CI = [+0.222652, +0.400425]  bias = -4.895e-03  time =  0.018s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.317820  CI = [+0.222652, +0.400425]  bias = -4.895e-03  time =  0.011s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.317820  CI = [+0.222652, +0.400425]  bias = -4.895e-03  time =  0.011s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.317820  CI = [+0.222652, +0.400425]  bias = -4.895e-03  time =  0.014s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.317820  CI = [+0.222652, +0.400425]  bias = -4.895e-03  time =  0.010s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.317821  CI = [+0.222652, +0.400437]  bias = -4.894e-03  time =  0.008s   (fixed rule, no error bound)
@@ -117,7 +117,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 100:
     minimax K=24 (default)  NIE = +0.240960  CI = [+0.166402, +0.325140]  bias = -7.035e-03  time =  0.000s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.240960  CI = [+0.166402, +0.325140]  bias = -7.035e-03  time =  0.001s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.240960  CI = [+0.166402, +0.325140]  bias = -7.035e-03  time =  0.001s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.240960  CI = [+0.166402, +0.325140]  bias = -7.035e-03  time =  0.000s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.240960  CI = [+0.166402, +0.325140]  bias = -7.035e-03  time =  0.001s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.240945  CI = [+0.166260, +0.324748]  bias = -7.050e-03  time =  0.000s   (fixed rule, no error bound)
@@ -129,7 +129,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 1000:
     minimax K=24 (default)  NIE = +0.243090  CI = [+0.133979, +0.332148]  bias = -4.905e-03  time =  0.003s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.243090  CI = [+0.133979, +0.332148]  bias = -4.905e-03  time =  0.001s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.243090  CI = [+0.133979, +0.332148]  bias = -4.905e-03  time =  0.001s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.243090  CI = [+0.133979, +0.332148]  bias = -4.905e-03  time =  0.002s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.243090  CI = [+0.133979, +0.332148]  bias = -4.905e-03  time =  0.001s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.243011  CI = [+0.133979, +0.332111]  bias = -4.984e-03  time =  0.001s   (fixed rule, no error bound)
@@ -141,7 +141,7 @@ Part 2: quasi-Bayesian Monte Carlo for the Natural Indirect Effect (NIE)
 
   N_qb = 10000:
     minimax K=24 (default)  NIE = +0.243836  CI = [+0.143561, +0.331092]  bias = -4.159e-03  time =  0.019s   (certified, Delta_24 <= 4.8e-20)
-    minimax K=24, direct sum NIE = +0.243836  CI = [+0.143561, +0.331092]  bias = -4.159e-03  time =  0.012s   (plain sum, rounding not proved)
+    minimax K=24, direct sum NIE = +0.243836  CI = [+0.143561, +0.331092]  bias = -4.159e-03  time =  0.012s   (reflected sum, rounding not proved)
     minimax K=17            NIE = +0.243836  CI = [+0.143561, +0.331092]  bias = -4.159e-03  time =  0.014s   (certified, Delta_17 <= 1.1e-15)
     minimax K=11            NIE = +0.243836  CI = [+0.143561, +0.331092]  bias = -4.159e-03  time =  0.010s   (certified, Delta_11 = 1.3e-11)
     Gauss-Hermite, 30 nodes NIE = +0.243763  CI = [+0.143561, +0.330780]  bias = -4.233e-03  time =  0.007s   (fixed rule, no error bound)

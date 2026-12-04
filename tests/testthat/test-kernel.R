@@ -75,3 +75,32 @@ test_that("the compiled kernel handles an empty vector and a long one", {
     expect_identical(value[c(1L, 35001L, 70001L)],
                      interpreted(eta[c(1L, 35001L, 70001L)], v[c(1L, 35001L, 70001L)], 24L))
 })
+
+test_that("the compiled kernel is in use only where the run-time test finds no fused arithmetic", {
+    ## A compiler that fuses despite the directives is a property of the platform. The package must
+    ## then have fallen back to the R kernel, and that is what is tested.
+    strict <- isTRUE(.Call(LogisNormIntegral:::C_dd_strict))
+    expect_true(strict || !isTRUE(LogisNormIntegral:::.dd_state[["compiled"]]))
+})
+
+test_that("the exported functions return the same doubles under the R kernel", {
+    state <- LogisNormIntegral:::.dd_state
+    in_use <- state[["compiled"]]
+    on.exit(assign("compiled", in_use, envir = state))
+    set.seed(6489)
+    eta <- c(runif(400, -12, 12), 0, -9.0078125 / 2.3, 1e-300, 2^500)
+    v <- c(rexp(400, 0.3), 0, 1, 2^-501, 2^500)
+    by_default <- list(logistic_normal_integral(eta, v), phi_minimax_mixture(eta, K = 30),
+                       logistic_normal_integral(eta, v, K = 11, relative = TRUE))
+    assign("compiled", FALSE, envir = state)
+    expect_identical(list(logistic_normal_integral(eta, v), phi_minimax_mixture(eta, K = 30),
+                          logistic_normal_integral(eta, v, K = 11, relative = TRUE)),
+                     by_default)
+})
+
+test_that("the square root that a double rounding would get wrong is rounded once in R", {
+    ## The exact root of 1 + 3 * 2^-52 lies just below the midpoint of 1 + 2^-52 and 1 + 2^-51. A
+    ## routine that rounds to an extended format first returns 1 + 2^-51.
+    expect_true(LogisNormIntegral:::.sqrt_rounds_once())
+    expect_identical(isTRUE(LogisNormIntegral:::.dd_state[["interpreted_passes"]]), TRUE)
+})

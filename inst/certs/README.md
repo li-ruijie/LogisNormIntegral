@@ -1,4 +1,4 @@
-# Certified minimax mixture data (100-digit audit, mp.dps = 100)
+# Certified minimax mixture data (100 significant digits)
 
 Each CSV records the certified K-atom mixture weights and scales for
 the logistic-CDF approximation
@@ -13,7 +13,7 @@ with absolute error bounded uniformly by $\Delta_K^\star$ on $\mathbb{R}$.
 
 | File                              | $K$   | Cert form | $\Delta_K^\star \le$          |
 |-----------------------------------|-------|-----------|-------------------------------|
-| `minimax_k01.csv` ... `k08.csv`   | 1–8   | STRICT    | M&S Table 18.4.1              |
+| `minimax_k01.csv` ... `k08.csv`   | 1–8   | STRICT    | see `deltas.csv`              |
 | `minimax_k09.csv`                 | 9     | STRICT    | $3.657 \times 10^{-10}$       |
 | `minimax_k10.csv`                 | 10    | STRICT    | $6.647 \times 10^{-11}$       |
 | `minimax_k11.csv`                 | 11    | STRICT    | $1.259 \times 10^{-11}$       |
@@ -23,7 +23,7 @@ with absolute error bounded uniformly by $\Delta_K^\star$ on $\mathbb{R}$.
 | `minimax_k24.csv`                 | 24    | STRICT    | $4.795 \times 10^{-20}$       |
 | `minimax_k30.csv`                 | 30    | STRICT    | $1.450 \times 10^{-23}$       |
 | `minimax_k13.csv` ... `k29.csv`   | 13–29 | STRICT    | see `deltas.csv`              |
-| `deltas.csv`                      | all   | n/a       | the audited bounds themselves |
+| `deltas.csv`                      | all   | n/a       | the proved bounds themselves  |
 | `dd_constants.csv`                | all   | n/a       | n/a (double-double constants) |
 | `phi_table.csv`                   | n/a   | n/a       | n/a (table of $\Phi$)         |
 
@@ -45,26 +45,29 @@ K,<w_K>,<s_K>
 
 For every $K = 1, \dots, 30$ the weights sum to 1 and are all positive, and the
 scales are positive and distinct. The decimal weights as stored sum to 1 up to a
-defect $d = 1 - \sum_i w_i$ that is at most $1.2 \times 10^{-100}$ in magnitude.
+defect $d = 1 - \sum_i w_i$ that is at most $1.23 \times 10^{-100}$ in magnitude.
 
-`deltas.csv` carries the audited error bounds at their certified precision, one
-row per $K$, with the schema
+`deltas.csv` carries the proved error bounds at their full precision, one row per
+$K$, with the schema
 
 ```
 K,Delta,digits,cert_form,source
 ```
 
-in which `digits` is the number of significant digits recorded and `cert_form` is
-`STRICT` on every row. Each `Delta` is
-the supremum over the real line of the shipped mixture's absolute error for the
-exact decimal constants in the paired CSV, verified at `mp.dps = 140` (Python
-mpmath) by dense critical-point search with bisection refinement, and rounded
-up at the last stored digit, so every stored value is a true upper bound for
-its shipped mixture. The same search confirms, at every order, exactly $2K$
-critical points with strictly alternating signs. The error satisfies
-$e(-z) = d - e(z)$, so the search runs
-on the positive half-line and the supremum takes the larger of $|e(z_j)|$ and
-$|d - e(z_j)|$ over the critical points $z_j$. It is the
+in which `digits` is the number of significant digits of the stored value, 100 at
+every order or 99 where the hundredth digit is a zero, and `cert_form` is `STRICT`
+on every row. The `source` column names the computation of the constants and of
+the recomputed supremum. Each `Delta` is the supremum over the real line of the
+shipped mixture's absolute error for the exact decimal constants in the paired CSV,
+rounded up at the last stored digit. `inst/solver/rigorous_bound_arb.py` proves in
+Arb ball arithmetic that every stored value is an upper bound for its mixture, with
+the count of critical points complete by a proved bound.
+`inst/solver/verify_deltas_csv.py` recomputes each supremum at `mp.dps = 140`
+(Python mpmath) by dense critical-point search with bisection refinement, as a
+floating-point check, and confirms exactly $2K$ critical points with strictly
+alternating signs at every order. The error satisfies $e(-z) = d - e(z)$, so both
+scripts work on the positive half-line and take the supremum as the larger of
+$|e(z_j)|$ and $|d - e(z_j)|$ over the critical points $z_j$. Each `Delta` is the
 full-precision counterpart of `minimax_error(K)`, which returns the same value
 rounded upward, to the smallest double not below it, so that the shipped double is
 itself an upper bound. The rounding is made from 512-bit MPFR values (R package
@@ -120,8 +123,9 @@ double changes with the correction.
 ## Verification
 
 The shipped data is built by `data-raw/minimax_constants.R` in the source
-repository. The Python scripts that computed these constants and that recompute
-every bound of `deltas.csv` in multiple precision are in `inst/solver/`, whose
+repository. The Python scripts that computed these constants, that prove every
+bound of `deltas.csv` in ball arithmetic, and that recompute it in multiple
+precision as a check are in `inst/solver/`, whose
 `README.md` gives the commands. To compare the shipped mixture with the logistic
 function on a grid:
 
@@ -151,7 +155,7 @@ $1.46u$, and $\Delta_K^\star$ alone by at most $1.98u$, over all 30 orders. The
 package test suite makes the same comparison, with the same allowance, at every
 order on a grid of step 0.01.
 
-From $K = 20$ on $\Delta_K^\star$ lies below the rounding term, so at those orders
+From $K = 19$ on $\Delta_K^\star$ lies below the rounding term, so at those orders
 the grid maximum is set by the roundings of the two doubles compared (it is
 $u \approx 1.11 \times 10^{-16}$ at every order from 22 on), while the error of the
 stored decimal mixture in exact arithmetic remains below $\Delta_K^\star$. Versions

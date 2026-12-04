@@ -210,6 +210,11 @@ def main():
     F = sys_fn(*flat)
     res_max = max(abs(f) for f in F)
     print(f"# Max F residual: {nstr(res_max, 6)}", flush=True)
+    # findroot verifies only that the squared residual norm is below its tolerance, so a stalled
+    # iteration can pass it. The requested digits need a residual far below them.
+    if res_max > mpf(10) ** -(digits + 40):
+        print(f"ERROR: residual {nstr(res_max, 3)} is above 10^-{digits + 40}")
+        sys.exit(4)
 
     w_free_star = flat[: K - 1]
     w_star = w_free_star + [1 - sum(w_free_star)]
@@ -241,7 +246,10 @@ def main():
     out_delta = output_dir / f"minimax_k{K}_hp_delta.txt"
     with open(out_delta, "w") as fh:
         fh.write(f"K={K}\n")
-        fh.write(f"Delta_K={nstr(Delta, digits)}\n")
+        # Plain decimals at every size. The default of nstr switches to exponent form below about
+        # 10^-(digits / 3), which the staging script once counted as four further digits.
+        fixed = nstr(Delta, digits, min_fixed=float("-inf"), max_fixed=float("inf"))
+        fh.write(f"Delta_K={fixed}\n")
         fh.write(f"max_F_residual={nstr(res_max, 6)}\n")
         fh.write(f"newton_seconds={elapsed:.2f}\n")
         fh.write(f"mp_dps={mp.dps}\n")

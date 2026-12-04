@@ -18,9 +18,9 @@ double and \eqn{1.74 \times 10^{-18}}, a decimal just above
 \eqn{2^{-59}}, bounds the arithmetic before it.}
 }
 \value{
-A number. With \code{rounding = FALSE}, the certified
-\eqn{\Delta_K^\star} (for K <= 11 the proved global minimax), stored as
-the smallest double not below the certified decimal. With
+A number. With \code{rounding = FALSE}, the proved bound
+\eqn{\Delta_K^\star}, stored as the smallest double not below the decimal
+bound of \code{inst/certs/deltas.csv}. With
 \code{rounding = TRUE}, that number plus \eqn{2^{-54} + 1.74 \times 10^{-18}}.
 }
 \description{
@@ -47,7 +47,7 @@ of a multiplication with an addition.
 The bound with rounding is at most \eqn{1.15 \times 10^{-16}} at K = 19,
 \eqn{7.08 \times 10^{-17}} at K = 20, \eqn{5.81 \times 10^{-17}} at K = 22,
 and \eqn{5.73 \times 10^{-17}} at the default K = 24, and it lies below
-\eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 20 on the rounding term
+\eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 19 on the rounding term
 exceeds \eqn{\Delta_K^\star}. The section on the returned double in
 \link{logistic_normal} describes the evaluation.
 }

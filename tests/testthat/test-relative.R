@@ -57,7 +57,7 @@ test_that("the tilted evaluation stays within the relative bound on a grid", {
     ))
 })
 
-test_that("the plain sum loses relative accuracy where the tilted one keeps it", {
+test_that("the untilted sum loses relative accuracy where the tilted one keeps it", {
     ref <- quad_reference(-30, 1)
     plain <- logistic_normal_integral(-30, 1, K = 11)
     tilted <- logistic_normal_integral(-30, 1, K = 11, relative = TRUE)
@@ -67,8 +67,8 @@ test_that("the plain sum loses relative accuracy where the tilted one keeps it",
 
 test_that("minimax_relative_error is the certified ratio and is infinite without a guarantee", {
     v <- c(1, 9, 36)
-    floor_value <- logistic_normal_integral(-v / 2, v, K = 11) - minimax_error(11)
-    expect_equal(minimax_relative_error(v, K = 11), minimax_error(11) / floor_value)
+    floor_value <- logistic_normal_integral(-v / 2, v, K = 11) - minimax_error(11, rounding = TRUE)
+    expect_identical(minimax_relative_error(v, K = 11), minimax_error(11) / floor_value)
     expect_lt(minimax_relative_error(1, K = 11), 3.2e-11)
     expect_lt(minimax_relative_error(36, K = 11), 6.1e-9)
     expect_identical(minimax_relative_error(2000, K = 11), Inf)

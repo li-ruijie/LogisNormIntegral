@@ -8,7 +8,10 @@
 ## file concatenating gPoisson, gRec, and phiLogisticNormal):
 ##
 ##   git clone https://github.com/dan-pirjol/logisticNormal
-##   Rscript PirjolTiming.R logisticNormal/R [PirjolTiming.output.txt]
+##   Rscript PirjolTiming.R logisticNormal/R [out.txt]
+##
+## The output goes to stdout, or to the file named by the optional second
+## argument.
 ##
 ## A clone that predates the upstream correction of the loop bound receives the
 ## one-line fix of pull request #1 in memory before any evaluation, so the
@@ -32,7 +35,7 @@ if (length(args) < 1L) {
     stop("usage: Rscript PirjolTiming.R <path to upstream R sources> [out.txt]")
 }
 src_path <- args[[1L]]
-out_file <- if (length(args) >= 2L) args[[2L]] else "PirjolTiming.output.txt"
+out_file <- if (length(args) >= 2L) args[[2L]] else NA_character_
 
 cmd_file <- commandArgs() |>
     Filter(function(a) startsWith(a, "--file="), x = _) |>
@@ -129,7 +132,7 @@ delta11 <- 1.2584376967160870e-11  # as.numeric of the K = 11 row of ../certs/de
 stopifnot(max(err_tab[["err_mix"]]) < delta11 + 1e-14)
 stopifnot(max(err_tab[["err_pkg"]]) < delta11 + 1e-14)
 
-sink(out_file)
+if (!is.na(out_file)) sink(out_file)
 cat("PirjolTiming.R output\n")
 cat(sprintf("Date: %s\n", format(Sys.time(), "%Y-%m-%d %H:%M:%S %z")))
 ## Record the platform rather than the machine name. The platform is what a
@@ -162,6 +165,7 @@ cat(sprintf(paste0("\nMedian per-call cost: Poisson N = 10: %.1f us, ",
                    "K = 11 package call: %.1f us\n"),
             median(tim_tab[["us_n10"]]), median(tim_tab[["us_n30"]]),
             median(tim_tab[["us_mix"]]), median(tim_tab[["us_pkg"]])))
-sink()
-
-cat(sprintf("done, output written to %s\n", out_file))
+if (!is.na(out_file)) {
+    sink()
+    cat(sprintf("done, output written to %s\n", out_file))
+}

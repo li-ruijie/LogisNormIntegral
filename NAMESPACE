@@ -14,9 +14,14 @@ export(predict_indirect_effect_qb)
 importFrom(stats,
   coef,
   delete.response,
+  family,
+  formula,
+  model.frame,
   model.matrix,
+  model.offset,
   quantile,
   rchisq,
+  sigma,
   terms,
   vcov
 )

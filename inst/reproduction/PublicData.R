@@ -102,7 +102,7 @@ compare <- function(label, d, a, m, y, covars, interaction = TRUE, check = TRUE)
     base_y  <- as.vector(x_y[, rest, drop = FALSE] %*% theta[rest])
     eta     <- function(z_m) base_y + theta[[a]] + beta_M(1) * (mean_m0 + gamma[[a]] * z_m)
     v       <- beta_M(1)^2 * sigma_M^2
-    mixture <- function(z_m) LogisNormIntegral::logistic_normal_integral(eta(z_m), v, K = 22L)
+    mixture <- function(z_m) LogisNormIntegral::logistic_normal_integral(eta(z_m), v, K = 24L)
     quad    <- function(z_m) mapply(function(e) reference_integral(e, v), eta(z_m))
     p_11    <- mixture(1)
     p_10    <- mixture(0)
@@ -168,7 +168,7 @@ spread <- rbind(
 
 cat("The odds ratio of the natural indirect effect on a public data set\n")
 cat("=========================================================================\n")
-cat("  Exact: the certified K = 22 mixture, conditional on the covariates of each\n")
+cat("  Exact: the certified K = 24 mixture, conditional on the covariates of each\n")
 cat("  individual. Closed form: Valeri and VanderWeele (2013), rare outcome.\n\n")
 options(width = 200)
 print(results, digits = 5L, row.names = FALSE)

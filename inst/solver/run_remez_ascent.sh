@@ -31,12 +31,15 @@ resolve() {
         echo "hp re-solve K=$k already written, skipped"
         return 0
     fi
+    local status=0
     "$PY" "$HERE/l2_k_high_precision.py" "$k" 100 "$OUT/minimax_k${k}_ascent.csv" "$OUT/hp" \
-        > "$OUT/hp/minimax_k${k}_hp_run.log" 2>&1
-    echo "hp re-solve K=$k finished with status $?"
+        > "$OUT/hp/minimax_k${k}_hp_run.log" 2>&1 || status=$?
+    echo "hp re-solve K=$k finished with status $status"
+    return "$status"
 }
 export -f resolve
 export PY OUT HERE
 
-seq "$KMIN" "$KMAX" | xargs -P "$PARALLEL" -I{} bash -c 'resolve {}'
+seq "$KMIN" "$KMAX" | xargs -P "$PARALLEL" -I{} bash -c 'resolve {}' \
+    || { echo "AT LEAST ONE RE-SOLVE FAILED"; exit 1; }
 echo "ALL DONE $(date -u +%Y-%m-%dT%H:%M:%SZ)"

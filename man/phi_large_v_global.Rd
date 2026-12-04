@@ -7,9 +7,10 @@
 phi_large_v_global(eta, v, order = 1)
 }
 \arguments{
-\item{eta}{Mean of the Gaussian predictor (scalar).}
+\item{eta}{Mean of the Gaussian predictor (scalar), finite.}
 
-\item{v}{Variance of the Gaussian predictor (scalar).}
+\item{v}{Variance of the Gaussian predictor (scalar), finite and positive.
+Any other \code{eta} or \code{v} stops with an error.}
 
 \item{order}{Number of correction terms (0, 1, or 2)}
 }
@@ -21,7 +22,10 @@ fundamental domain to all real eta by Pirjol's recurrences.
 \description{
 Maps any (eta, v) into the fundamental domain via Pirjol's recurrences. The
 recurrences are exact, so the accuracy is that of \link{phi_large_v_base} at the
-reduced argument and its regime of validity carries over unchanged.
+reduced argument and its regime of validity carries over unchanged. The
+continuation applies the recurrence \eqn{\lfloor |\eta| / v \rfloor} times,
+and the function stops with an error when that exceeds \eqn{10^4} steps,
+since the large-variance series has no meaning at so small a \code{v}.
 }
 \examples{
 # Large-variance series with automatic domain continuation

@@ -13,7 +13,7 @@ above 30 is set to 30 with a warning. Default 24.}
 \value{
 Numeric vector of K positive weights, the doubles nearest to the
 certified decimals. The decimals sum to 1 up to a defect of at most
-\eqn{1.2 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
+\eqn{1.23 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
 }
 \description{
 Returns the weights as the doubles nearest to the certified 100-digit

@@ -12,7 +12,8 @@
 ## Every order is a strict certificate, with all weights positive, distinct scales, and an
 ## error that equioscillates at exactly 2K points. The bound of order K is row K of
 ## inst/certs/deltas.csv, the supremum over the real line of the error of the stored decimal
-## constants, rounded up at the last stored digit and verified at mp.dps = 140 (Python mpmath).
+## constants, rounded up at the last stored digit, proved in Arb ball arithmetic by
+## inst/solver/rigorous_bound_arb.py, and recomputed at mp.dps = 140 (Python mpmath) as a check.
 ## minimax_delta holds that row rounded up to a double.
 
 suppressPackageStartupMessages(library(Rmpfr))

@@ -23,7 +23,9 @@ established and not estimated. The argument has three parts.
 3. The enclosure of the minimax. Dividing the weights by their sum gives a member of the family
    whose error differs from e by at most |d|. Its supremum bounds the minimax from above, and the
    de la Vallee Poussin inequality bounds the minimax from below by the smallest |e(x_j)| less
-   |d|, given strictly alternating signs at the 2K points, which are checked.
+   |d|, given strictly alternating signs at the 2K points, which are checked. With --deltas, the
+   stored bound must also lie within 10^-50 of every point of that enclosure, in relative terms,
+   so that the stored bound and the minimax value agree to 50 significant digits.
 
 The error is evaluated in the cancellation-free form e(z) = d - L(z) + sum_i w_i Q(s_i z), with
 L(z) = 1 / (1 + exp(z)) and Q = 1 - Phi, so that no leading digits cancel in the far tail.
@@ -48,6 +50,7 @@ from flint import arb, ctx, fmpq
 PREC_BITS = 1400      # working precision of every ball, about 420 decimal digits
 NEWTON_STEPS = 12
 RADIUS = Fraction(1, 10 ** 70)   # half-width of each isolating interval, relative to 1 + x
+CLOSE = Fraction(1, 10 ** 50)    # proved relative distance of a stored bound from the minimax
 
 
 def to_fmpq(text):
@@ -63,6 +66,10 @@ def load(certs, k):
     scales = [to_fmpq(r["scale"]) for r in rows]
     if len(rows) != k:
         raise SystemExit(f"{path} has {len(rows)} rows, expected {k}")
+    # The enclosure of the minimax value divides the weights by their sum, which stays in the
+    # family only for positive weights and distinct positive scales.
+    if not (all(w > 0 for w in weights) and all(s > 0 for s in scales) and len(set(scales)) == k):
+        raise SystemExit(f"{path}: the weights and scales must be positive and the scales distinct")
     return weights, scales
 
 
@@ -172,6 +179,10 @@ def certify(certs, k):
         lower = magnitude if lower is None else lower.min(magnitude)
     if any(a == b for a, b in zip(signs, signs[1:])):
         return None, "the signs at the critical points do not alternate"
+    # The mixture with normalised weights differs from e by at most |d|, so its values alternate
+    # at the same points only when the smallest extremum exceeds |d|.
+    if not (lower > abs(err.defect)):
+        return None, "the alternation of the mixture with normalised weights is not proved"
     return {
         "upper": upper,                         # sup over the real line for the stored decimals
         "minimax_upper": upper + abs(err.defect),
@@ -190,11 +201,18 @@ def main():
     parser.add_argument("--deltas", type=Path)
     args = parser.parse_args()
     ctx.prec = PREC_BITS
+    if args.k_min > args.k_max:
+        parser.error("K_MIN exceeds K_MAX")
 
     stored = {}
     if args.deltas:
         with open(args.deltas, newline="") as fh:
             stored = {int(r["K"]): r["Delta"] for r in csv.DictReader(fh)}
+        missing = [k for k in range(args.k_min, args.k_max + 1) if k not in stored]
+        if missing:
+            parser.error(f"{args.deltas} has no row for the orders {missing}")
+    else:
+        print("no --deltas file given: the suprema are enclosed and no stored bound is compared")
 
     failures = 0
     for k in range(args.k_min, args.k_max + 1):
@@ -211,14 +229,19 @@ def main():
                 f"signs {result['first_sign']:+d}..{result['last_sign']:+d}")
         if k in stored:
             bound = arb(to_fmpq(stored[k]))
-            proved = up <= bound
+            holds = up <= bound
             slack = (bound - up) / bound
-            line += (f"  stored bound holds: {bool(proved)}  "
-                     f"relative slack <= {slack.upper().str(3, radius=False)}")
-            if not proved:
+            low = result["minimax_lower"]
+            distance = (bound.max(result["minimax_upper"]) - low) / low
+            near = distance < arb(fmpq(CLOSE.numerator, CLOSE.denominator))
+            line += (f"  stored bound holds: {bool(holds)}  "
+                     f"relative slack <= {slack.upper().str(3, radius=False)}  "
+                     f"relative distance from the minimax <= {distance.upper().str(3, radius=False)}")
+            if not (holds and near):
                 failures += 1
         print(line, flush=True)
-    print("ALL PROVED" if failures == 0 else f"{failures} FAILURE(S)")
+    proved = "ALL PROVED" if args.deltas else "ALL ENCLOSED, NO STORED BOUND COMPARED"
+    print(proved if failures == 0 else f"{failures} FAILURE(S)")
     return 0 if failures == 0 else 1
 
 

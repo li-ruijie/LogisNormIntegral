@@ -1,0 +1,41 @@
+Data of the figures, written to the temporary directory <tempdir>
+=========================================================================
+  <tempdir>/fig-equiosc.dat        1301 points
+  <tempdir>/fig-equiosc-ext.dat    10 points
+  <tempdir>/fig-convergence.dat    1100 points, 11 curves
+
+Equioscillation, K = 5 (Delta_5 = 5.953e-7 to four figures)
+  extrema on (0, 13]            10 (expect 2K = 10)
+  signs strictly alternate      yes
+  |e| at the extrema            5.9528866201e-07 to 5.9528866201e-07
+  largest relative difference   0.0e+00 from Delta_5
+  outermost extremum            z = 12.0192
+  largest |e| on the curve      5.952886e-07 (at most Delta_5)
+  e(0)                          0.000e+00 (zero by oddness)
+
+Convergence, z in [0.02, 22.00] by 0.02 at 256 bits
+    K  max |e_K| (grid)           Delta_K      ratio
+    1      9.457270e-03      9.457309e-03  0.9999959
+    2      5.101233e-04      5.101269e-04  0.9999930
+    3      4.355921e-05      4.355934e-05  0.9999969
+    4      4.716722e-06      4.716734e-06  0.9999974
+    5      5.952886e-07      5.952887e-07  1.0000000
+    6      8.387163e-08      8.387164e-08  0.9999999
+    7      1.285680e-08      1.285692e-08  0.9999904
+    8      2.108560e-09      2.108561e-09  0.9999992
+    9      3.656450e-10      3.656451e-10  0.9999999
+   10      6.646833e-11      6.646923e-11  0.9999864
+   11      1.258438e-11      1.258438e-11  1.0000000
+
+Extrema resolved at the level of Delta_K (expect 2K, all inside the window)
+    1  resolved  2 of 2K =  2  last point of the outermost run z =   3.62
+    2  resolved  4 of 2K =  4  last point of the outermost run z =   6.26
+    3  resolved  6 of 2K =  6  last point of the outermost run z =   8.44
+    4  resolved  8 of 2K =  8  last point of the outermost run z =  10.38
+    5  resolved 10 of 2K = 10  last point of the outermost run z =  12.22
+    6  resolved 12 of 2K = 12  last point of the outermost run z =  13.94
+    7  resolved 14 of 2K = 14  last point of the outermost run z =  15.60
+    8  resolved 16 of 2K = 16  last point of the outermost run z =  17.20
+    9  resolved 18 of 2K = 18  last point of the outermost run z =  18.76
+   10  resolved 20 of 2K = 20  last point of the outermost run z =  20.26
+   11  resolved 22 of 2K = 22  last point of the outermost run z =  21.74

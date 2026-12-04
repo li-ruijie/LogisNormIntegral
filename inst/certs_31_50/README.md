@@ -22,14 +22,14 @@ The schemas are those of `inst/certs/`, namely `i,weight,scale` for a mixture fi
 `K,Delta,digits,cert_form,source` for `deltas.csv`, in which `cert_form` is `STRICT` on every
 row. At every order the weights are positive and the scales are positive and distinct. The
 decimal weights as stored sum to 1 up to a defect $d = 1 - \sum_i w_i$ of magnitude at most
-$8.3 \times 10^{-101}$.
+$1.09 \times 10^{-100}$.
 
 ## The bounds
 
 Each `Delta` is the supremum over the real line of the absolute error of the mixture for the
-exact decimal constants of the paired file, rounded up at the last stored digit, so every
-stored value is an upper bound for its mixture. The bounds shown here are rounded up at the
-fourth significant figure.
+exact decimal constants of the paired file, rounded up at the last stored digit, of which
+there are 100 at every order, or 99 where the hundredth digit is a zero. The bounds shown here
+are rounded up at the fourth significant figure.
 
 | $K$ | $\Delta_K^\star \le$    | $K$ | $\Delta_K^\star \le$    |
 |-----|-------------------------|-----|-------------------------|
@@ -45,11 +45,12 @@ fourth significant figure.
 | 40  | $3.916 \times 10^{-29}$ | 50  | $1.958 \times 10^{-34}$ |
 
 The bounds decrease strictly in $K$ and continue the sequence of `inst/certs/deltas.csv`,
-whose last value is $\Delta_{30}^\star \le 1.450 \times 10^{-23}$. Each bound was verified at
-`mp.dps = 140` (Python mpmath) by the critical-point search described in
-`inst/certs/README.md`, which finds exactly $2K$ critical points with strictly alternating
-signs at every order, and each is proved in Arb ball arithmetic by
-`inst/solver/rigorous_bound_arb.py`.
+whose last value is $\Delta_{30}^\star \le 1.450 \times 10^{-23}$. Each stored bound is proved
+to be an upper bound for its mixture in Arb ball arithmetic by
+`inst/solver/rigorous_bound_arb.py`, with the count of critical points complete by a proved
+bound. As a floating-point check, each supremum was also recomputed at `mp.dps = 140` (Python
+mpmath) by the critical-point search described in `inst/certs/README.md`, which finds exactly
+$2K$ critical points with strictly alternating signs at every order.
 
 A bound is a statement about the mixture in exact arithmetic. An evaluation in floating-point
 arithmetic adds its own rounding error, which at these orders exceeds the bound in double
@@ -82,6 +83,6 @@ python inst/solver/verify_deltas_csv.py inst/certs_31_50
 python inst/solver/rigorous_bound_arb.py inst/certs_31_50 31 50 --deltas inst/certs_31_50/deltas.csv
 ```
 
-The first command recomputes every bound of `deltas.csv` at `mp.dps = 140`. The second proves
-every bound in ball arithmetic and ends with `ALL PROVED`. The requirements of both are listed in
-`inst/solver/README.md`.
+The first command recomputes every bound of `deltas.csv` at `mp.dps = 140`, as a floating-point
+check. The second proves every bound in ball arithmetic and ends with `ALL PROVED`. The
+requirements of both are listed in `inst/solver/README.md`.

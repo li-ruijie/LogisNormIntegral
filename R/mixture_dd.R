@@ -168,8 +168,10 @@
 }
 
 # Whether a kernel returns every stored reference value within the proved bound, which is the
-# final rounding plus 1.74e-18. A kernel whose error-free transformations fail, as under a
-# fused multiplication and addition, misses the bound by a wide margin.
+# final rounding plus 1.74e-18. The check catches a kernel whose arithmetic is broken outright. It
+# cannot see a fused multiplication and addition, which moves a result by one unit in the last
+# place at about one argument in fifty thousand and stays inside the bound at the reference
+# values. C_dd_strict() tests for fusing directly, and for a square root that is rounded twice.
 .kernel_passes <- function(kernel) {
     check <- .dd_selftest
     within <- function(K) {
@@ -183,6 +185,11 @@
     all(unlist(Map(within, unique(check[["K"]]))))
 }
 
+# Whether sqrt() rounds once. The exact root of 1 + 3 * 2^-52 lies just below the midpoint of
+# 1 + 2^-52 and 1 + 2^-51, and a routine that rounds to an extended format first returns the
+# larger of the two.
+.sqrt_rounds_once <- function() sqrt(1 + 3 * 2^-52) == 1 + 2^-52
+
 # The kernel in use, chosen when the package is loaded.
 .dd_state <- new.env(parent = emptyenv())
 
@@ -190,51 +197,100 @@
 NULL
 
 .onLoad <- function(libname, pkgname) {
-    assign("compiled", isTRUE(.Call(C_dd_strict)) && .kernel_passes(.kernel_compiled),
+    compiled <- isTRUE(.Call(C_dd_strict)) && isTRUE(.kernel_passes(.kernel_compiled))
+    assign("compiled", compiled, envir = .dd_state)
+    # The R kernel is checked only when it is the one in use.
+    assign("interpreted_passes",
+           compiled || (.sqrt_rounds_once() && isTRUE(.kernel_passes(.kernel_interpreted))),
            envir = .dd_state)
 }
 
 .onAttach <- function(libname, pkgname) {
-    if (!isTRUE(.dd_state[["compiled"]])) {
+    if (isTRUE(.dd_state[["compiled"]])) {
+        return(invisible(NULL))
+    }
+    if (isTRUE(.dd_state[["interpreted_passes"]])) {
         packageStartupMessage(
             "LogisNormIntegral: the compiled kernel did not pass its arithmetic check on this ",
-            "platform, so the slower R kernel is used. The error bound is unchanged.")
+            "platform, so the slower R kernel is used. It passed the same check, and the error ",
+            "bound is unchanged.")
+    } else {
+        packageStartupMessage(
+            "LogisNormIntegral: neither the compiled kernel nor the R kernel passed its ",
+            "arithmetic check on this platform. The proved rounding bound does not hold here.")
     }
 }
 
-# The sum of w_i * pnorm(a_i) in double precision, for arguments outside the range above. It is
-# reflected like the pair evaluation, so an infinite eta gives exactly 0 or 1.
+# The reflected sum of w_i * pnorm(a_i) in double precision, for nonnegative v. It is formed at
+# -|eta| and subtracted from one for eta > 0, like the pair evaluation, so an infinite eta gives
+# exactly 0 or 1. Above 2^500 the variance swamps the one under the root, and the argument is
+# formed as eta / sqrt(v), since both s * eta and s^2 * v can overflow there.
 .mixture_plain <- function(eta, v, constants) {
     w <- constants[["weight_hi"]]
     s <- constants[["scale_hi"]]
     lower_eta <- -abs(eta)
+    huge <- !is.na(v) & v > .DD_LARGE
+    swamped <- lower_eta / sqrt(v)
     lower <- Reduce(
-        function(acc, i) acc + w[i] * stats::pnorm(s[i] * lower_eta / sqrt(1 + s[i]^2 * v)),
+        function(acc, i) {
+            argument <- ifelse(huge, swamped, s[i] * lower_eta / sqrt(1 + s[i]^2 * v))
+            acc + w[i] * stats::pnorm(argument)
+        },
         seq_along(w), numeric(length(eta)))
     ifelse(!is.na(eta) & eta > 0, 1 - lower, lower)
 }
 
-# The mixture of order K at (eta, v), recycled to a common length. The result takes the
-# attributes of eta, or of v when v is the longer argument. With method "direct" every
-# argument takes the plain sum, which has no proved rounding bound.
-.mixture_value <- function(eta, v, K, method = "double-double") {
-    if (length(eta) == 0L || length(v) == 0L) {
+# The two arguments of an evaluation, checked and recycled to a common length. Numbers and
+# logical values are accepted, the latter so that a bare NA passes. The result carries the names
+# and the dimensions of the longer argument and no other attribute, so a class of the input (a
+# date, a factor) never reaches a result that is not of that class.
+.mixture_arguments <- function(eta, v) {
+    numeric_like <- function(x) is.numeric(x) || is.logical(x)
+    if (!numeric_like(eta) || !numeric_like(v)) {
+        stop("eta and v must be numeric.", call. = FALSE)
+    }
+    n <- if (length(eta) == 0L || length(v) == 0L) 0L else max(length(eta), length(v))
+    if (n > 0L && (n %% length(eta) != 0L || n %% length(v) != 0L)) {
+        warning("the length of the longer of eta and v is not a multiple of the length of the ",
+                "shorter", call. = FALSE)
+    }
+    longer <- attributes(if (length(eta) == n) eta else v)
+    list(eta = rep_len(as.numeric(eta), n), v = rep_len(as.numeric(v), n),
+         shape = longer[intersect(names(longer), c("names", "dim", "dimnames"))])
+}
+
+# The mixture of order K at arguments that .mixture_arguments() has prepared. A negative v is not
+# a variance, so the result is NaN there, with one warning for the call. With method "direct"
+# every argument takes the reflected sum, which has no proved rounding bound.
+.mixture_recycled <- function(eta, v, K, method) {
+    n <- length(eta)
+    if (n == 0L) {
         return(numeric(0))
     }
-    n <- max(length(eta), length(v))
-    shape <- attributes(if (length(eta) == n) eta else v)
-    eta <- rep_len(as.numeric(eta), n)
-    v <- rep_len(as.numeric(v), n)
+    negative <- !is.na(v) & v < 0
+    if (any(negative)) {
+        warning("v is a variance and cannot be negative. NaN is returned at the ", sum(negative),
+                if (sum(negative) == 1L) " argument" else " arguments", " with v < 0.",
+                call. = FALSE)
+        v <- replace(v, negative, 0)
+    }
     constants <- .dd_constants[[paste0("K", K)]]
     if (method == "direct") {
-        return(`attributes<-`(.mixture_plain(eta, v, constants), shape))
+        return(replace(.mixture_plain(eta, v, constants), negative, NaN))
     }
-    regular <- is.finite(eta) & is.finite(v) & abs(eta) <= .DD_LARGE & v >= 0 & v <= .DD_LARGE
+    regular <- is.finite(eta) & is.finite(v) & abs(eta) <= .DD_LARGE & v <= .DD_LARGE
     kernel <- if (isTRUE(.dd_state[["compiled"]])) .kernel_compiled else .kernel_interpreted
     value <- replace(numeric(n), regular,
                      .mixture_pairs(eta[regular], v[regular], constants, .phi_table, kernel))
     if (!all(regular)) {
         value <- replace(value, !regular, .mixture_plain(eta[!regular], v[!regular], constants))
     }
-    `attributes<-`(value, shape)
+    replace(value, negative, NaN)
+}
+
+# The mixture of order K at (eta, v), recycled to a common length.
+.mixture_value <- function(eta, v, K, method = "double-double") {
+    arguments <- .mixture_arguments(eta, v)
+    value <- .mixture_recycled(arguments[["eta"]], arguments[["v"]], K, method)
+    `attributes<-`(value, arguments[["shape"]])
 }

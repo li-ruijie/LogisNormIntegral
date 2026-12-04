@@ -11,6 +11,10 @@
  *      be relaxed by a fast-math option. C_dd_strict() reports whether the compiler declares
  *      neither.
  *
+ * A compiler option can override the pragmas (clang ignores its pragma under
+ * -ffp-contract=fast), so C_dd_strict() also tests at run time whether a product and a
+ * subtraction in this file are rounded separately.
+ *
  * The package calls this kernel only when C_dd_strict() is true and the kernel reproduces
  * stored reference values within the proved bound when the package is loaded. Otherwise it
  * uses the R kernel, which is slower and carries the same bound. */
@@ -176,9 +180,32 @@ SEXP C_mixture_dd(SEXP eta_, SEXP v_, SEXP positive_, SEXP weight_hi_, SEXP weig
     return value_;
 }
 
-/* Whether the compiler declares double evaluation of double expressions and no fast-math. */
+/* Zero when a product and a subtraction are rounded separately. The exact square of
+ * 1 + 2^-30 is 1 + 2^-29 + 2^-60, which rounds to 1 + 2^-29, so the difference below is zero
+ * under separate rounding and 2^-60 when the two operations are fused into one. The operands
+ * are volatile, so the expression is evaluated when the package is loaded and not folded by
+ * the compiler. */
+static double contraction_probe(void) {
+    volatile double base = 1.0 + ldexp(1.0, -30), square = 1.0 + ldexp(1.0, -29);
+    double x = base, z = square;
+    return x * x - z;
+}
+
+/* Whether the square root is rounded once. The exact root of 1 + 3 * 2^-52 lies just below the
+ * midpoint of 1 + 2^-52 and 1 + 2^-51, so a single rounding returns 1 + 2^-52. A library routine
+ * that rounds to an extended format first and to double second returns 1 + 2^-51, as the
+ * routine of MinGW does when the call is not compiled to the hardware instruction. */
+static int sqrt_rounds_once(void) {
+    volatile double radicand = 1.0 + 3.0 * ldexp(1.0, -52);
+    double root = sqrt(radicand);
+    return root == 1.0 + ldexp(1.0, -52);
+}
+
+/* Whether the compiler declares double evaluation of double expressions and no fast-math, and
+ * whether this file is in fact compiled without fused operations and with a square root that is
+ * rounded once. */
 SEXP C_dd_strict(void) {
-    return ScalarLogical(DD_STRICT);
+    return ScalarLogical(DD_STRICT && contraction_probe() == 0.0 && sqrt_rounds_once());
 }
 
 static const R_CallMethodDef call_methods[] = {
