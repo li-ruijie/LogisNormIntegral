@@ -46,6 +46,7 @@ certs_dir defaults to inst/certs, dps_hi to 140, and dps_scan to 40.
 """
 
 import argparse
+from decimal import Decimal
 import csv
 import os
 import sys
@@ -121,11 +122,11 @@ def agree_digits(x, y):
 
 
 SOLVE_NOTE = {
-    **{K: "Newton equioscillation solve at mp.dps = 115" for K in range(1, 11)},
-    11: "Sturm-seeded CMA-ES with chain-LM, then Newton equioscillation solve at mp.dps = 115",
+    **{K: "Newton equioscillation solve at mp.dps = 160" for K in range(1, 11)},
+    11: "Sturm-seeded CMA-ES with chain-LM, then Newton equioscillation solve at mp.dps = 160",
 }
 ASCENT_NOTE = ("cross-order extrapolation and Remez exchange with an exact-Jacobian Newton solve at "
-               "mp.dps = 160 or more, then Newton equioscillation solve at mp.dps = 115")
+               "mp.dps = 160 or more, then Newton equioscillation solve at mp.dps = 160")
 
 
 def cert_file(K):
@@ -196,7 +197,7 @@ def main():
         delta = max(pos, neg, abs(defect))
         tail = abs(err_at(pairs, mp.mpf(Z_MAX)))
         old = stored[K]["Delta"]
-        n_sig = len(old.replace("0.", "").lstrip("0").replace(".", ""))
+        n_sig = len(Decimal(old).as_tuple().digits)
         agree = agree_digits(delta, mp.mpf(old))
         verdict = "PASS" if old == ceil_string(delta, n_sig) else "FAIL"
         strict = stored[K]["cert_form"] == "STRICT"
@@ -220,7 +221,7 @@ def main():
             new = ceil_string(delta, n_sig)
             assert float(new) == float(old), f"K={K}: double changed"
             new_rows.append({
-                "K": str(K), "Delta": new, "digits": stored[K]["digits"],
+                "K": str(K), "Delta": new, "digits": str(n_sig),
                 "cert_form": stored[K]["cert_form"],
                 "source": note(K) + f", supremum of the shipped constants verified at mp.dps = {dps_hi}",
             })

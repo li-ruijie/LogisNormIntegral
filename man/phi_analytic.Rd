@@ -13,16 +13,18 @@ phi_analytic(
 )
 }
 \arguments{
-\item{eta}{Mean of the Gaussian predictor (scalar).}
+\item{eta}{Mean of the Gaussian predictor (scalar), finite.}
 
-\item{v}{Variance of the Gaussian predictor (scalar).}
+\item{v}{Variance of the Gaussian predictor (scalar), finite and
+nonnegative. Any other \code{eta} or \code{v} stops with an error.}
 
 \item{order}{Number of correction terms (0, 1, or 2)}
 
 \item{method}{\code{"adaptive"} (default) selects per argument, \code{"small"} and
 \code{"large"} force a branch.}
 
-\item{warn}{Logical. Warn when the first-omitted-term diagnostic of the
+\item{warn}{\code{TRUE} or \code{FALSE}, and anything else stops with an error. Warn
+when the first-omitted-term diagnostic of the
 selected branch is large at this \eqn{(\eta, v)}, on a branch forced through
 \code{method} as well as on the adaptively selected one, and on either path also
 when the value returned falls outside \eqn{[0, 1]}. The diagnostic is a
@@ -42,6 +44,14 @@ outside the unit interval is rejected outright when the other does not, since
 \eqn{\varphi(\eta, v)} is a probability. When both leave the unit interval
 there is nothing to reject in favour of, so the smaller-ratio branch is
 returned and the value it returned is warned on.
+}
+\details{
+At \eqn{v = 0} the integral is the logistic function, and the function
+returns the exact value \eqn{\Lambda(-\eta)}, with the attribute \code{branch}
+set to \code{"small"}, whatever \code{method} says. Where the continuation of the
+large-variance series would take more than \eqn{10^4} steps (see
+\link{phi_large_v_global}), the adaptive selection returns the small-variance
+branch.
 }
 \section{Regime of validity}{
 

@@ -31,7 +31,9 @@
 ## For each of the three outcome-prevalence regimes of Example1.R
 ## (theta_0 = -3, -1, 0), whose marginal P(Y=1) is ~ 0.38, 0.69, 0.82 on the
 ## single data set of that script and 0.40, 0.67, 0.79 averaged over the
-## replicates here, we
+## replicates here, and for two regimes with a rare outcome (theta_0 = -7 at
+## the same mediator coefficients, and theta_0 = -4.2 at half of them, with
+## marginal P(Y=1) of 0.05 and 0.08), we
 ##   1. draw a fresh data set of n = 500 (treat -> mediator -> binary outcome),
 ##   2. fit the outcome (logistic, with treat:mediator interaction) and
 ##      mediator (linear) models by maximum likelihood,
@@ -122,43 +124,50 @@ common_pars <- list(
 n         <- 500L
 N_sim     <- 2000L
 R_qb      <- 4000L
+## The first three regimes are those of Example1.R. The last two have a rare outcome, the first
+## at the same strength of the mediator (v = 2.56 at the population coefficients) and the
+## second at half the mediator coefficients (v = 0.64). A regime may replace any entry of
+## common_pars.
 scenarios <- list(
     list(name = "low",      theta_0 = -3.0),
     list(name = "moderate", theta_0 = -1.0),
-    list(name = "high",     theta_0 =  0.0)
+    list(name = "high",     theta_0 =  0.0),
+    list(name = "rare",     theta_0 = -7.0),
+    list(name = "rare, weaker mediator", theta_0 = -4.2, theta_M = 0.75, theta_TM = 0.25)
 )
+pars_of <- function(scn) modifyList(common_pars, scn[setdiff(names(scn), "name")])
 
 ## Population NIE at the true coefficients: contrast z = 1, z' : 0 -> 1, c = 0.
 ## High-accuracy adaptive Gauss--Kronrod (`integrate`), the fixed estimand a
 ## frequentist interval must cover.
 ## The two population potential-outcome means, from which the NIE and the NIE
 ## odds ratio both follow.
-means_population <- function(theta_0) {
-    b      <- common_pars[["theta_M"]] + common_pars[["theta_TM"]] * 1
-    a1     <- theta_0 + common_pars[["theta_T"]] * 1
-    mu_M1  <- common_pars[["gamma_0"]] + common_pars[["gamma_T"]] * 1
-    mu_M0  <- common_pars[["gamma_0"]]
-    v      <- b^2 * common_pars[["sigma_M"]]^2
+means_population <- function(pars) {
+    b      <- pars[["theta_M"]] + pars[["theta_TM"]] * 1
+    a1     <- pars[["theta_0"]] + pars[["theta_T"]] * 1
+    mu_M1  <- pars[["gamma_0"]] + pars[["gamma_T"]] * 1
+    mu_M0  <- pars[["gamma_0"]]
+    v      <- b^2 * pars[["sigma_M"]]^2
     I_ref  <- function(eta) {
         integrate(function(x) plogis(eta + sqrt(v) * x) * dnorm(x),
                   -Inf, Inf, rel.tol = 1e-12)[["value"]]
     }
-    c(Y_11 = I_ref(a1 + b * mu_M1), Y_10 = I_ref(a1 + b * mu_M0))
+    c(Y_11 = I_ref(a1 + b * mu_M1), Y_10 = I_ref(a1 + b * mu_M0), v = v)
 }
 
 ## One synthetic data set, fitted by ML. Returns the coefficient bundle the QB
 ## step needs, or NULL if the logistic fit did not converge.
-simulate_and_fit <- function(theta_0, seed) {
+simulate_and_fit <- function(pars, seed) {
     set.seed(seed)
     treat    <- rbinom(n, 1, 0.5)
     covar    <- rnorm(n)
-    mediator <- common_pars[["gamma_0"]] + common_pars[["gamma_T"]] * treat +
-        common_pars[["gamma_C"]] * covar +
-        rnorm(n, sd = common_pars[["sigma_M"]])
-    logit_p  <- theta_0 + common_pars[["theta_T"]] * treat +
-        common_pars[["theta_M"]] * mediator +
-        common_pars[["theta_TM"]] * treat * mediator +
-        common_pars[["theta_C"]] * covar
+    mediator <- pars[["gamma_0"]] + pars[["gamma_T"]] * treat +
+        pars[["gamma_C"]] * covar +
+        rnorm(n, sd = pars[["sigma_M"]])
+    logit_p  <- pars[["theta_0"]] + pars[["theta_T"]] * treat +
+        pars[["theta_M"]] * mediator +
+        pars[["theta_TM"]] * treat * mediator +
+        pars[["theta_C"]] * covar
     y  <- rbinom(n, 1, plogis(logit_p))
     df <- data.frame(y = y, treat = treat, mediator = mediator, covar = covar)
 
@@ -220,14 +229,17 @@ data_seeds <- sample.int(.Machine[["integer.max"]], N_sim)
 qb_seeds   <- sample.int(.Machine[["integer.max"]], N_sim)
 
 run_scenario <- function(scn) {
-    pop       <- means_population(scn[["theta_0"]])
+    pars      <- pars_of(scn)
+    pop       <- means_population(pars)
     target    <- pop[["Y_11"]] - pop[["Y_10"]]
     target_or <- odds(pop[["Y_11"]]) / odds(pop[["Y_10"]])
     cat(sprintf("--- Scenario: %-8s (theta_0 = %+.1f)  population NIE = %+.5f, NIE odds ratio = %.4f ---\n",
                 scn[["name"]], scn[["theta_0"]], target, target_or))
+    cat(sprintf("    v = %.2f, P(Y(1, M(1))) = %.3f, P(Y(1, M(0))) = %.3f\n",
+                pop[["v"]], pop[["Y_11"]], pop[["Y_10"]]))
 
     one_rep <- function(ds, qs) {
-        fit <- simulate_and_fit(scn[["theta_0"]], ds)
+        fit <- simulate_and_fit(pars, ds)
         if (is.null(fit)) return(NULL)
         ci <- qb_intervals(fit, qs)
         list(
@@ -295,8 +307,12 @@ cat("    population NIE. SE is the binomial Monte Carlo error sqrt(p(1-p)/N).\n"
 cat("  - The minimax QB interval propagates full parameter uncertainty through\n")
 cat("    the exact nonlinear map, so coverage tracks the nominal 95% level.\n")
 cat("  - The rare-outcome closed form estimates exp{(theta_M + theta_TM) gamma_T},\n")
-cat("    which equals the NIE odds ratio only in the rare-outcome limit. None of\n")
-cat("    the three regimes is rare, so its intervals centre on a different\n")
-cat("    quantity and seldom cover the exact odds ratio.\n")
+cat("    which equals the NIE odds ratio only in the rare-outcome limit. The\n")
+cat("    first three regimes are not rare, so its intervals centre on a different\n")
+cat("    quantity and seldom cover the exact odds ratio. In the two rare regimes\n")
+cat("    its coverage approaches the nominal level, most closely with the weaker\n")
+cat("    mediator, where the closed form is close to the exact odds ratio.\n")
+cat("  - A replicate whose logistic fit does not converge is left out, which\n")
+cat("    happens only in the rare regime with the stronger mediator.\n")
 
 invisible(summary_df)

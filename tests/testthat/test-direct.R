@@ -1,4 +1,4 @@
-# method = "direct": the mixture as a plain double-precision sum of w * pnorm(), with no proved
+# method = "direct": the mixture as a reflected double-precision sum of w * pnorm(), with no proved
 # bound on its rounding.
 
 direct_reference <- function(eta, v, K) {

@@ -8,10 +8,12 @@
 #'   \item `scales`: numeric vector of length K (distinct, positive).
 #' }
 #'
-#' For K = 1, ..., 11, these are the certified global minimax of the
-#' approximation problem \eqn{\inf_{f \in F_K} \sup_z |\Lambda(z) - f(z)|}, proved to
-#' equioscillate and to be the unique global minimiser (via varisolvency), with the
-#' results set out in the package vignette.
+#' For every K the best K-term mixture of the approximation problem
+#' \eqn{\inf_{f \in F_K} \sup_z |\Lambda(z) - f(z)|} exists, has positive
+#' weights and distinct scales, is the unique minimiser, and has an error that
+#' equioscillates at exactly 2K points, and the minimax error falls strictly
+#' with K, as set out in the package vignette. The decimal constants of
+#' `inst/certs/` are these minimax mixtures computed to 100 significant digits.
 #' Source: 100-digit Newton equioscillation
 #' solves (`mp.dps = 160`) for K = 1..11, the K = 11 solve seeded by
 #' Sturm-seeded CMA-ES + chain LM + sequential 200k LM in 100-digit arithmetic
@@ -21,10 +23,7 @@
 #' K = 9 and K = 10 solves are seeded by CMA-ES + Remez and by
 #' perturbed-reference iterated Remez respectively.
 #'
-#' For K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
-#' same four certification criteria, with all weights positive, distinct
-#' scales, a strict improvement on every lower order, and strict
-#' equioscillation at 2K points. Each order is extrapolated from the three
+#' For K = 12, ..., 30 each order is extrapolated from the three
 #' orders below it and solved by Remez exchange with an exact-Jacobian Newton
 #' step at 160 or more digits, then confirmed by the same 100-digit Newton
 #' equioscillation solve (`mp.dps = 160`), all in Python mpmath.
@@ -43,15 +42,16 @@
 #' @description
 #' Named numeric vector (`K1, ..., K30`). Element `K` is
 #' \eqn{\Delta_K^\star}, the
-#' certified error bound for the K-term mixture (the supremum-norm error the mixture
-#' is verified to meet). The bounds decrease strictly in K. Each element is the
+#' certified error bound for the K-term mixture (the supremum-norm error of the
+#' shipped mixture, proved in ball arithmetic). The bounds decrease strictly in K.
+#' Each element is the
 #' decimal bound of `inst/certs/deltas.csv` rounded upward, to the smallest double
 #' not below it, so that the stored double is itself an upper bound. The bound
 #' holds for the mixture of the stored decimal constants in exact arithmetic, and
 #' `minimax_error(K, rounding = TRUE)` gives the bound on the double that the
 #' evaluation functions return. See `inst/certs/README.md`
-#' for the certification standard and the package vignette for the equioscillation,
-#' local-minimality, and global-optimality results.
+#' for the certification standard and the package vignette for the existence,
+#' equioscillation, uniqueness, and strict-descent results.
 #'
 #' @format Named numeric vector of length 30 (`K1, ..., K30`).
 #' @seealso [minimax_constants], [minimax_error]

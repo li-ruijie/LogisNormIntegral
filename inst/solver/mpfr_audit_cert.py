@@ -187,7 +187,7 @@ def main():
         fh.write(f"n_dominant_0.90 = {n_90}\n")
         fh.write(f"n_dominant_0.99 = {n_99}\n")
     print(f"  Saved: {out_tag}.csv, {out_tag}_Delta.txt")
-    return 0
+    return 0 if alternating and len(dom_signs) == 2 * K else 1
 
 
 if __name__ == "__main__":

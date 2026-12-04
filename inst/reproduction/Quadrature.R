@@ -64,7 +64,7 @@ reference <- function(eta, v) {
 mixture <- function(K) {
     function(eta, v) LogisNormIntegral::logistic_normal_integral(eta, rep(v, length(eta)), K = K)
 }
-## The same mixture as a plain double-precision sum, the package's method = "direct", which
+## The same mixture as a reflected double-precision sum, the package's method = "direct", which
 ## carries no proved rounding bound.
 mixture_direct <- function(K) {
     function(eta, v) {

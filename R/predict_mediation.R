@@ -23,18 +23,40 @@
 #' indirect effect are retained in full. The double that the sum returns is
 #' within 5.73e-17 of the integral (\code{minimax_error(24, rounding = TRUE)}).
 #'
-#' @param outcome_model A fitted binomial GLM predicting Y.
-#' @param mediator_model A fitted linear model predicting the continuous mediator M.
-#' @param treat_val Numeric value of the treatment condition (e.g., 1).
-#' @param control_val Numeric value of the control condition (e.g., 0).
+#' @param outcome_model A binomial (or quasibinomial) model with the logit link,
+#'   fitted by [stats::glm()], predicting Y. The mediator must enter its linear
+#'   predictor linearly, as the variable itself, alone or in an interaction with
+#'   other terms, since the logistic-normal integral is the mean of the outcome
+#'   only then. A model with another link, a term that transforms the mediator,
+#'   such as `I(med^2)` or `pmax(med, 0)`, an offset, or an aliased coefficient
+#'   is refused.
+#' @param mediator_model A linear model fitted by [stats::lm()], or by
+#'   [stats::glm()] with the gaussian family and the identity link, predicting the
+#'   continuous mediator M, as the response of the model. A model with an
+#'   offset, prior weights, or an aliased coefficient is refused.
+#' @param treat_val Value of the treatment condition (e.g., 1, or a level such as
+#'   `"treated"` when the treatment is a factor).
+#' @param control_val Value of the control condition (e.g., 0).
 #' @param covar_vals A named list or single-row data.frame giving one covariate
-#'   profile to condition on. Multi-row input is rejected. To aggregate across
-#'   individuals, call once per profile and average the draws (see the group
+#'   profile to condition on. It must give a value for every covariate of the
+#'   two models, that is, every variable of their formulas, other than the
+#'   treatment and the mediator, that is a column of the data they were fitted
+#'   to, a factor by one of its levels. The terms of the models are evaluated
+#'   on the profile as [stats::predict()] evaluates them on new data, so a term
+#'   that depends on the whole sample, such as `I(x - mean(x))`, must be
+#'   computed as a column of the data before the models are fitted. Multi-row
+#'   input is rejected. To aggregate across individuals, call once per profile
+#'   with the same parameter draws and average the draws (see the group
 #'   g-computation example).
-#' @param treatment_var Character string naming the treatment variable.
-#' @param mediator_var Character string naming the mediator variable.
-#' @param n_sim Number of Quasi-Bayesian Monte Carlo simulations (default 10000).
-#' @param alpha Significance level for confidence intervals (default 0.05).
+#' @param treatment_var Character string naming the treatment variable, which
+#'   must be a predictor of `mediator_model`.
+#' @param mediator_var Character string naming the mediator variable, which
+#'   must be the response of `mediator_model` and a predictor of
+#'   `outcome_model`.
+#' @param n_sim Number of Quasi-Bayesian Monte Carlo simulations, a whole number
+#'   of at least 2 (default 10000).
+#' @param alpha Significance level for confidence intervals, strictly between 0
+#'   and 1 (default 0.05).
 #' @param return_draws Logical. If \code{TRUE}, returns the raw Quasi-Bayesian
 #'   Monte Carlo simulation draws (default \code{FALSE}).
 #'
@@ -86,14 +108,18 @@
 #' # ---------------------------------------------------------
 #' # Example C: Group CI (G-computation across the sample)
 #' # ---------------------------------------------------------
-#' # To compute the group expected potential outcomes without bias, evaluate the
-#' # integral for every individual and average them per simulation draw.
+#' # To compute the group expected potential outcomes, evaluate the integral for
+#' # every individual at the same parameter draws and average them per draw. The
+#' # seed is reset before each call so that every call makes the same draws.
+#' # Without it each individual would get independent draws, the parameter
+#' # uncertainty would average away, and the interval would be far too narrow.
 #' n_sim <- 10000
 #' group_Y_1_M_1 <- numeric(n_sim)
 #' group_Y_1_M_0 <- numeric(n_sim)
 #'
 #' # Loop over a subset of individuals (first 50) for illustration
 #' for (i in 1:50) {
+#'   set.seed(2026)
 #'   res_i <- predict_indirect_effect_qb(
 #'     outcome_model = mod_y,
 #'     mediator_model = mod_m,
@@ -116,6 +142,7 @@
 #' cat("Group NIE 95% CI:", quantile(group_NIE, c(0.025, 0.975)), "\n")
 #' }
 #' @importFrom stats coef vcov quantile delete.response terms model.matrix rchisq
+#' @importFrom stats family formula model.frame model.offset sigma
 #' @export
 predict_indirect_effect_qb <- function(outcome_model, mediator_model,
                                        treat_val = 1, control_val = 0,
@@ -162,35 +189,139 @@ predict_indirect_effect_qb <- function(outcome_model, mediator_model,
          "aggregate across individuals.")
   }
 
+  # The integral E[plogis(a + b M)] over a normal M is the mean of the outcome
+  # only for a logit link and a linear predictor that is linear in M, and the
+  # draws below assume a normal mediator with a residual variance. A model
+  # outside that description would return a number without meaning, so it is
+  # refused here.
+  logit_glm <- inherits(outcome_model, "glm") &&
+    family(outcome_model)[["family"]] %in% c("binomial", "quasibinomial") &&
+    family(outcome_model)[["link"]] == "logit"
+  if (!logit_glm) {
+    stop("`outcome_model` must be a binomial glm with the logit link.", call. = FALSE)
+  }
+  gaussian_glm <- inherits(mediator_model, "glm") &&
+    family(mediator_model)[["family"]] == "gaussian" &&
+    family(mediator_model)[["link"]] == "identity"
+  linear_model <- inherits(mediator_model, "lm") && !inherits(mediator_model, "mlm") &&
+    (!inherits(mediator_model, "glm") || gaussian_glm)
+  if (!linear_model) {
+    stop("`mediator_model` must be a linear model fitted by lm(), or by glm() with the ",
+         "gaussian family and the identity link.", call. = FALSE)
+  }
+  # With prior weights the residual variance of the mediator differs between
+  # observations, and sigma() is the variance of none of them.
+  prior_weights <- stats::weights(mediator_model)
+  if (!is.null(prior_weights) && any(prior_weights != 1)) {
+    stop("Prior weights are not supported in `mediator_model`.", call. = FALSE)
+  }
+  has_offset <- function(model) !is.null(model.offset(model.frame(model)))
+  if (has_offset(outcome_model) || has_offset(mediator_model)) {
+    stop("Offsets are not supported in `outcome_model` or `mediator_model`.", call. = FALSE)
+  }
+  if (anyNA(coef(outcome_model)) || anyNA(coef(mediator_model))) {
+    stop("Aliased coefficients (NA) are not supported. Refit the model without the ",
+         "redundant terms.", call. = FALSE)
+  }
+  if (!is.numeric(n_sim) || length(n_sim) != 1L || !is.finite(n_sim) ||
+      n_sim != round(n_sim) || n_sim < 2) {
+    stop("`n_sim` must be a single whole number of at least 2.", call. = FALSE)
+  }
+  if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha >= 1) {
+    stop("`alpha` must be a single number strictly between 0 and 1.", call. = FALSE)
+  }
+
+  # The two names must be those of the models. A name found in neither would
+  # be set in the profile without effect, and the indirect effect would come
+  # back as exactly zero.
+  predictors <- function(model) all.vars(delete.response(terms(model)))
+  if (!is.character(treatment_var) || length(treatment_var) != 1L ||
+      !treatment_var %in% predictors(mediator_model)) {
+    stop("`treatment_var` must name a predictor of `mediator_model`.", call. = FALSE)
+  }
+  if (!is.character(mediator_var) || length(mediator_var) != 1L ||
+      !mediator_var %in% predictors(outcome_model)) {
+    stop("`mediator_var` must name a predictor of `outcome_model`.", call. = FALSE)
+  }
+  if (!identical(formula(mediator_model)[[2L]], as.name(mediator_var))) {
+    stop("The response of `mediator_model` must be the mediator `", mediator_var, "`.",
+         call. = FALSE)
+  }
+
+  # The linear predictor is linear in the mediator exactly when the mediator
+  # enters the formula as the variable itself, alone or in an interaction. A
+  # test at a few values of the mediator would pass a term such as
+  # pmax(med, 0), so the variables of the formula are inspected instead.
+  outcome_variables <- as.list(attr(delete.response(terms(outcome_model)), "variables"))[-1L]
+  transformed <- Filter(function(variable) {
+    mediator_var %in% all.vars(variable) && !identical(variable, as.name(mediator_var))
+  }, outcome_variables)
+  if (length(transformed) > 0L) {
+    stop("`outcome_model` must be linear in the mediator `", mediator_var, "`, which must ",
+         "enter the formula as the variable itself. The formula holds ",
+         paste(Map(function(variable) paste(deparse(variable), collapse = ""), transformed),
+               collapse = ", "), ".", call. = FALSE)
+  }
+
+  # Every covariate of the two models must come from the profile. model.frame()
+  # would otherwise look a missing one up in the environment of the formula and
+  # condition on whatever it found. The covariates of a model are the variables
+  # of its formula that are columns of the data it was fitted to, or, for a fit
+  # without a data argument, the variables with one value for each row. A
+  # constant such as pi is not one.
+  covariates <- function(model) {
+    variables <- predictors(model)
+    env <- environment(formula(model))
+    data <- tryCatch(eval(model[["call"]][["data"]], env), error = function(e) NULL)
+    if (is.list(data)) return(intersect(variables, names(data)))
+    if (is.environment(data)) env <- data
+    rows <- nrow(model.frame(model)) + length(model[["na.action"]])
+    Filter(function(name) NROW(get0(name, envir = env)) == rows, variables)
+  }
+  df_base <- as.data.frame(covar_vals)
+  if (nrow(df_base) == 0) df_base <- data.frame(placeholder = 1)
+  needed <- setdiff(union(covariates(outcome_model), covariates(mediator_model)),
+                    c(treatment_var, mediator_var))
+  missing_covariates <- setdiff(needed, names(df_base))
+  if (length(missing_covariates) > 0L) {
+    stop("`covar_vals` gives no value for ", paste(missing_covariates, collapse = ", "), ".",
+         call. = FALSE)
+  }
+
   sim_theta <- rmvnorm_chol(n_sim, coef(outcome_model), vcov(outcome_model))
   sim_gamma <- rmvnorm_chol(n_sim, coef(mediator_model), vcov(mediator_model))
 
   # Simulate the residual variance of the mediator
-  s_sq_est <- summary(mediator_model)[["sigma"]]^2
+  s_sq_est <- sigma(mediator_model)^2
   df_resid <- mediator_model[["df.residual"]]
   sim_s_sq <- df_resid * s_sq_est / rchisq(n_sim, df_resid)
 
-  # 2. Build Model Matrices for the requested covariate profile
-  df_base <- as.data.frame(covar_vals)
-  if (nrow(df_base) == 0) df_base <- data.frame(placeholder = 1)
+  # 2. Build Model Matrices for the requested covariate profile. The factor
+  # levels and the contrasts are those of the fit, so a factor can be given by
+  # one of its levels.
+  design_row <- function(model, data) {
+    tt <- delete.response(terms(model))
+    frame <- model.frame(tt, data, xlev = model[["xlevels"]])
+    model.matrix(tt, frame, contrasts.arg = model[["contrasts"]])[1, ]
+  }
 
   # Predictor matrices for M(treat) and M(control)
   df_M1 <- df_base; df_M1[[treatment_var]] <- treat_val
   df_M0 <- df_base; df_M0[[treatment_var]] <- control_val
 
-  X_M1 <- model.matrix(delete.response(terms(mediator_model)), data = df_M1)[1, ]
-  X_M0 <- model.matrix(delete.response(terms(mediator_model)), data = df_M0)[1, ]
+  X_M1 <- design_row(mediator_model, df_M1)
+  X_M0 <- design_row(mediator_model, df_M0)
 
   # Predictor matrix for Y(treat) excluding the mediator. The natural indirect
   # effect holds the exposure at treat_val in the outcome model for both terms,
   # so no control-exposure outcome row is needed.
   df_Y1 <- df_base; df_Y1[[treatment_var]] <- treat_val; df_Y1[[mediator_var]] <- 0
 
-  X_Y1 <- model.matrix(delete.response(terms(outcome_model)), data = df_Y1)[1, ]
+  X_Y1 <- design_row(outcome_model, df_Y1)
 
   # Matrix to extract the 'b' coefficient (the mediator effect on Y)
   df_Y_med1 <- df_Y1; df_Y_med1[[mediator_var]] <- 1
-  X_Y_med1 <- model.matrix(delete.response(terms(outcome_model)), data = df_Y_med1)[1, ]
+  X_Y_med1 <- design_row(outcome_model, df_Y_med1)
   b_vec <- X_Y_med1 - X_Y1
 
   # 3. Vectorised certified minimax scale mixture across all n_sim draws.

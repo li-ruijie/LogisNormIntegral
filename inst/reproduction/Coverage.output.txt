@@ -7,34 +7,55 @@ Repeated-sampling coverage of nominal 95% quasi-Bayesian NIE intervals
   closed form of Valeri and VanderWeele, off identical outer draws.
 
 --- Scenario: low      (theta_0 = -3.0)  population NIE = +0.38941, NIE odds ratio = 5.2688 ---
+    v = 2.56, P(Y(1, M(1))) = 0.650, P(Y(1, M(0))) = 0.261
     replicates used: 2000 / 2000   mean P(Y=1) = 0.396
     NIE, minimax K=11            : coverage =  95.8% (SE 0.5)   mean width = 0.1286
     odds ratio, minimax K=11     : coverage =  95.8% (SE 0.4)
     odds ratio, rare-outcome form: coverage =  39.6% (SE 1.1)
 
 --- Scenario: moderate (theta_0 = -1.0)  population NIE = +0.30464, NIE odds ratio = 5.7162 ---
+    v = 2.56, P(Y(1, M(1))) = 0.890, P(Y(1, M(0))) = 0.585
     replicates used: 2000 / 2000   mean P(Y=1) = 0.669
     NIE, minimax K=11            : coverage =  95.7% (SE 0.5)   mean width = 0.1821
     odds ratio, minimax K=11     : coverage =  95.8% (SE 0.4)
     odds ratio, rare-outcome form: coverage =  70.4% (SE 1.0)
 
 --- Scenario: high     (theta_0 = +0.0)  population NIE = +0.20856, NIE odds ratio = 6.4067 ---
+    v = 2.56, P(Y(1, M(1))) = 0.948, P(Y(1, M(0))) = 0.739
     replicates used: 2000 / 2000   mean P(Y=1) = 0.793
     NIE, minimax K=11            : coverage =  95.2% (SE 0.5)   mean width = 0.1982
     odds ratio, minimax K=11     : coverage =  95.2% (SE 0.5)
     odds ratio, rare-outcome form: coverage =  87.8% (SE 0.7)
 
+--- Scenario: rare     (theta_0 = -7.0)  population NIE = +0.08273, NIE odds ratio = 7.9744 ---
+    v = 2.56, P(Y(1, M(1))) = 0.096, P(Y(1, M(0))) = 0.013
+    replicates used: 1982 / 2000   mean P(Y=1) = 0.052
+    NIE, minimax K=11            : coverage =  95.1% (SE 0.5)   mean width = 0.0640
+    odds ratio, minimax K=11     : coverage =  96.2% (SE 0.4)
+    odds ratio, rare-outcome form: coverage =  91.0% (SE 0.6)
+
+--- Scenario: rare, weaker mediator (theta_0 = -4.2)  population NIE = +0.09228, NIE odds ratio = 3.1093 ---
+    v = 0.64, P(Y(1, M(1))) = 0.143, P(Y(1, M(0))) = 0.051
+    replicates used: 2000 / 2000   mean P(Y=1) = 0.084
+    NIE, minimax K=11            : coverage =  95.7% (SE 0.5)   mean width = 0.0772
+    odds ratio, minimax K=11     : coverage =  94.8% (SE 0.5)
+    odds ratio, rare-outcome form: coverage =  94.5% (SE 0.5)
+
 =========================================================================
 Summary table
 
- scenario theta_0    py1 nie_pop n_used or_pop cov_mix   se_mix width_mix
-      low      -3 0.3958  0.3894   2000  5.269  0.9575 0.004511    0.1286
- moderate      -1 0.6694  0.3046   2000  5.716  0.9565 0.004561    0.1821
-     high       0 0.7932  0.2086   2000  6.407  0.9515 0.004804    0.1982
- cov_or_mix cov_or_rare se_or_rare
-      0.958      0.3965   0.010938
-      0.958      0.7040   0.010207
-      0.952      0.8780   0.007318
+              scenario theta_0     py1 nie_pop n_used or_pop cov_mix   se_mix
+                   low    -3.0 0.39585 0.38941   2000  5.269  0.9575 0.004511
+              moderate    -1.0 0.66944 0.30464   2000  5.716  0.9565 0.004561
+                  high     0.0 0.79323 0.20856   2000  6.407  0.9515 0.004804
+                  rare    -7.0 0.05167 0.08273   1982  7.974  0.9506 0.004870
+ rare, weaker mediator    -4.2 0.08440 0.09228   2000  3.109  0.9565 0.004561
+ width_mix cov_or_mix cov_or_rare se_or_rare
+   0.12860     0.9580      0.3965   0.010938
+   0.18211     0.9580      0.7040   0.010207
+   0.19823     0.9520      0.8780   0.007318
+   0.06396     0.9617      0.9102   0.006422
+   0.07722     0.9485      0.9455   0.005076
 
 Notes:
   - Coverage is the fraction of the N_sim intervals containing the fixed
@@ -42,6 +63,10 @@ Notes:
   - The minimax QB interval propagates full parameter uncertainty through
     the exact nonlinear map, so coverage tracks the nominal 95% level.
   - The rare-outcome closed form estimates exp{(theta_M + theta_TM) gamma_T},
-    which equals the NIE odds ratio only in the rare-outcome limit. None of
-    the three regimes is rare, so its intervals centre on a different
-    quantity and seldom cover the exact odds ratio.
+    which equals the NIE odds ratio only in the rare-outcome limit. The
+    first three regimes are not rare, so its intervals centre on a different
+    quantity and seldom cover the exact odds ratio. In the two rare regimes
+    its coverage approaches the nominal level, most closely with the weaker
+    mediator, where the closed form is close to the exact odds ratio.
+  - A replicate whose logistic fit does not converge is left out, which
+    happens only in the rare regime with the stronger mediator.

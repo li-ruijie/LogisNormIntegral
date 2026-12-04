@@ -105,3 +105,59 @@ test_that("every implemented order still evaluates", {
         0:2
     ))
 })
+
+test_that("phi_small_v does not overflow at large arguments", {
+    ## cosh(beta / 2) overflows once |beta| exceeds about 1420, and its square and cube sooner.
+    expect_true(all(is.finite(phi_small_v(c(800, -800, 800), 0.1, order = 2))))
+    expect_true(is.finite(phi_small_v(800, 0.1, order = 1)))
+    expect_identical(phi_small_v(-1500, 0, order = 0), 1)
+    expect_identical(phi_small_v(1500, 0, order = 2), 0)
+    ## The rearranged form is the same series at ordinary arguments.
+    eta <- c(-3, -0.5, 0, 0.7, 4)
+    v <- c(0.1, 0.5, 1, 2, 3)
+    beta <- eta - v / 2
+    cosh_half <- cosh(beta / 2)
+    series <- 1 / cosh_half + (v / 2) * 0.25 * (cosh_half^2 - 2) / cosh_half^3 +
+        0.5 * (v / 2)^2 * (1 / 16) * (1 / cosh_half - 20 / cosh_half^3 + 24 / cosh_half^5)
+    expect_equal(phi_small_v(eta, v, order = 2), 0.5 * exp(v / 8 - eta / 2) * series,
+                 tolerance = 1e-14)
+})
+
+test_that("the dispatch functions handle a zero variance and refuse what has no meaning", {
+    ## At v = 0 the integral is the logistic function itself.
+    exact <- phi_analytic(0.5, 0)
+    expect_equal(as.numeric(exact), plogis(-0.5), tolerance = 1e-15)
+    expect_identical(attr(exact, "branch"), "small")
+    expect_error(phi_analytic(1, -1), "nonnegative")
+    expect_error(phi_analytic(NA_real_, 1), "finite")
+    expect_error(phi_analytic(1, Inf), "finite")
+    expect_error(phi_analytic(0.5, 1, warn = NA), "warn")
+    expect_error(phi_large_v_global(1, 0), "positive")
+    expect_error(phi_large_v_global(1, -2), "positive")
+    ## The continuation takes eta / v steps, so a tiny v with a moderate eta is refused there, and the
+    ## dispatch returns the small-variance series without attempting it.
+    expect_error(phi_large_v_global(10, 1e-9), "continuation")
+    tiny <- phi_analytic(1, 1e-9)
+    expect_identical(attr(tiny, "branch"), "small")
+    expect_equal(as.numeric(tiny), plogis(-1), tolerance = 1e-8)
+})
+
+test_that("the series functions refuse arguments outside their domain", {
+    expect_error(phi_small_v(1, -1), "nonnegative")
+    expect_error(phi_small_v(1, Inf), "finite")
+    expect_error(phi_small_v(-Inf, 1), "finite")
+    expect_error(phi_small_v("1", 1), "numeric")
+    expect_identical(phi_small_v(NA_real_, 1), NA_real_)
+    expect_error(phi_large_v_base(1, Inf), "finite")
+    expect_error(phi_large_v_base(NA_real_, 1), "finite")
+    expect_error(phi_large_v_base(1, NA_real_), "finite")
+})
+
+test_that("the dispatch does not warn where the small-variance series is exact to rounding", {
+    ## The terms of the series underflow together once |eta - v/2| passes about 1420, and their
+    ## ratio must not be read as infinite there.
+    near <- expect_no_warning(phi_analytic(-1400, 0.01))
+    expect_identical(as.numeric(expect_no_warning(phi_analytic(-1430, 0.01))), as.numeric(near))
+    expect_identical(as.numeric(expect_no_warning(phi_analytic(-2000, 0.01))), as.numeric(near))
+    expect_no_warning(phi_analytic(2000, 0.01))
+})

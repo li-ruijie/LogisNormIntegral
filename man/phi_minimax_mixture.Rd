@@ -7,7 +7,9 @@
 phi_minimax_mixture(z, K = 24L, method = c("double-double", "direct"))
 }
 \arguments{
-\item{z}{Numeric (scalar or vector) argument.}
+\item{z}{Numeric (scalar, vector, or array) argument. A logical value is
+accepted, so that a bare \code{NA} passes, and anything else stops with an
+error.}
 
 \item{K}{Integer in 1..30, giving the approximation order. A whole number
 above 30 is set to 30 with a warning. Default 24, the lowest order whose
@@ -15,16 +17,18 @@ certified bound lies below \eqn{2^{-64}}.}
 
 \item{method}{\code{"double-double"}, the default, evaluates the mixture in
 double-double arithmetic, with the proved rounding bound described above.
-\code{"direct"} forms the sum of \code{w * pnorm()} in double precision at
-\eqn{-|z|} and reflects it. It carries no proved rounding bound. Measured
-against 256-bit values at 1.75 million arguments, it was up to
-\eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
-\code{minimax_error(K, rounding = TRUE)} does not apply to it. The section on
-choosing the order and the method in \link{logistic_normal} says when each
-is the better choice.}
+\code{"direct"} returns the reflected sum, the sum of \code{w * pnorm()} formed in
+double precision at \eqn{-|z|} and subtracted from one for \eqn{z > 0}.
+It carries no proved rounding bound, and
+\code{minimax_error(K, rounding = TRUE)} does not apply to it. Its largest
+observed distance from the integral is \eqn{3.52 \times 10^{-16}}, found
+by a search directed at it at K = 30, and no maximum is known. The
+section on choosing the order and the method in \link{logistic_normal} says
+when each is the better choice.}
 }
 \value{
-The mixture CDF evaluated at z.
+A double vector, the mixture CDF evaluated at \code{z}, with the names
+and dimensions of \code{z} and no other attribute.
 }
 \description{
 Computes \eqn{f^\star(z) = \sum_i w_i^\star \Phi(s_i^\star z)} using the

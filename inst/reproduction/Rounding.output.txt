@@ -1,0 +1,21 @@
+Distance from the integral of three double-precision evaluations of the mixture
+==================================================================================================
+  Reference: the 30-term mixture at 256 bits, within 1.45e-23 of the integral.
+  Bound: 2^-54 + 2^-59 + Delta_K, proved for the pair evaluation, rounded up.
+  Each column Share gives the share of arguments more than 1e-16 from the integral.
+
+ K  Delta_K    Bound     Arguments     Plain   Share  Reflect.   Share      Pair   Share
+--------------------------------------------------------------------------------------------------
+20  1.347e-17  7.08e-17    250,000  4.58e-16   18.5%  2.45e-16    1.0%  6.89e-17    0.0%
+22  7.819e-19  5.81e-17    250,000  5.43e-16   19.9%  2.37e-16    1.0%  5.63e-17    0.0%
+24  4.795e-20  5.73e-17  1,000,000  5.29e-16   21.8%  2.72e-16    1.1%  5.56e-17    0.0%
+30  1.450e-23  5.73e-17    250,000  5.99e-16   22.3%  2.80e-16    1.5%  5.56e-17    0.0%
+--------------------------------------------------------------------------------------------------
+The figures for the plain and the reflected sums are the largest distances observed on
+these arguments. They are observations and not bounds.
+Pair evaluation within its bound at every argument: yes
+Largest excess of its distance from the mixture of its own order over the final rounding:
+9.76e-20, against the 2^-59 = 1.73e-18 that is proved.
+
+At K = 30, eta = 0x1.5ccd9f9fd2ffdp+0, and v = 0x1.3a9605b0bedd2p+6, the reflected sum is
+3.52e-16 and the pair evaluation 1.91e-17 from the integral.

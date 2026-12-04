@@ -25,18 +25,20 @@ mkdir -p "$OUT/audit" "$OUT/dual"
 echo "START $(date -u +%Y-%m-%dT%H:%M:%SZ) audit of orders $KMIN to $KMAX"
 
 audit() {
-    local k=$1
+    local k=$1 status=0 dual_status=0
     "$PY" "$HERE/mpfr_audit_cert.py" "$OUT/minimax_k${k}_ascent.csv" --dps 100 \
         --out-tag "$OUT/audit/minimax_k${k}_ascent_audit" \
-        > "$OUT/audit/minimax_k${k}_ascent_audit.log" 2>&1
-    echo "audit K=$k status $?"
+        > "$OUT/audit/minimax_k${k}_ascent_audit.log" 2>&1 || status=$?
+    echo "audit K=$k status $status"
     "$PY" "$HERE/dual_certificate.py" "$OUT/minimax_k${k}_ascent.csv" \
         "$OUT/minimax_k${k}_ascent_extrema.csv" 300 "$OUT/dual/minimax_k${k}_dual.csv" \
-        > "$OUT/dual/minimax_k${k}_dual.log" 2>&1
-    echo "dual K=$k status $?"
+        > "$OUT/dual/minimax_k${k}_dual.log" 2>&1 || dual_status=$?
+    echo "dual K=$k status $dual_status"
+    [ "$status" -eq 0 ] && [ "$dual_status" -eq 0 ]
 }
 export -f audit
 export PY OUT HERE
 
-seq "$KMIN" "$KMAX" | xargs -P "$PARALLEL" -I{} bash -c 'audit {}'
+seq "$KMIN" "$KMAX" | xargs -P "$PARALLEL" -I{} bash -c 'audit {}' \
+    || { echo "AT LEAST ONE AUDIT OR DUAL CERTIFICATE FAILED"; exit 1; }
 echo "ALL DONE $(date -u +%Y-%m-%dT%H:%M:%SZ)"

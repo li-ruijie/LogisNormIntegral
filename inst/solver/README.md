@@ -15,7 +15,8 @@ shipped constants.
   arithmetic (the run of `rigorous_bound_arb.py` below used python-flint 0.9.0).
   `rigorous_bound_arb.py` uses mpmath only to find candidate critical points, which the ball
   arithmetic then proves, and `verify_dd_tables.py` does not use mpmath.
-- For the three shell drivers, `bash`, `seq`, and `xargs`.
+- For the three shell drivers, `bash` and the standard utilities `awk`, `cp`, `cut`, `date`, `grep`,
+  `mkdir`, `mv`, `seq`, `tail`, and `xargs`.
 
 Every command below is run from the root of a checkout of the package source (the directory that
 holds `DESCRIPTION`), since the default paths are relative to it. In an installed copy of the
@@ -57,35 +58,49 @@ alternation points are located by a scan of their error.
 `l2_k_high_precision.py` solves the same equioscillation problem by another route, as a single system
 of $4K$ equations in the weights, the scales, the $2K$ extrema, and the level, by the
 multidimensional Newton method of mpmath at `mp.dps = 160`, and writes the constants to 100
-significant digits. The shipped files `inst/certs/minimax_kNN.csv` are its output for every order
-from 1 to 30.
+significant digits. It stops with an error when the largest residual of the system exceeds
+$10^{-(d + 40)}$ for $d$ requested digits, since the tolerance test of mpmath alone can accept a
+stalled iteration, and it writes the level $\Delta_K$, the seed of the bound, in plain decimal
+notation at every size. The shipped files `inst/certs/minimax_kNN.csv` are its output for every
+order from 1 to 30.
 
 `mpfr_audit_cert.py` renormalises the weights of a mixture to unit sum, finds every critical point of
 its error on $[10^{-5}, 100]$ from a fresh logarithmic grid, and reports the supremum, the number of
-extrema within 1 and 10 per cent of it, and whether those extrema alternate. Its name contains "mpfr"
-for historical reasons, and it runs in Python mpmath without the MPFR library.
+extrema within 1 and 10 per cent of it, and whether those extrema alternate. Its exit status is 1
+unless it finds exactly $2K$ alternating extrema within 10 per cent of the supremum. Its name
+contains "mpfr" for historical reasons, and it runs in Python mpmath without the MPFR library.
 
 `dual_certificate.py` computes the left null vector of the collocation matrix of the tangent space at
 the alternation points and evaluates the function $R(t)$ described in the script. A value of $R$ that
-is positive at every scale on its grid shows that moving weight onto one further atom lowers the error
-to first order, so the next order is strictly better.
+is positive at every scale on its grid is numerical evidence that moving weight onto one further atom
+lowers the error to first order, and so that the next order is strictly better. A grid proves
+nothing, and the strict decrease of the minimax error at every order is proved in the accompanying
+paper.
 
 `verify_deltas_csv.py` recomputes, for each row of `deltas.csv`, the supremum over the whole real line
 of the error of the shipped decimal constants at `mp.dps = 140`, and passes the row only when the
 stored string is that supremum rounded up at its last digit and the error has exactly $2K$ critical
-points with alternating signs. The exit status is 1 when any row fails.
+points with alternating signs. The exit status is 1 when any row fails. It is a floating-point
+check and proves nothing, and the proof of the bounds is that of `rigorous_bound_arb.py`. With
+`--emit` it writes a new `deltas.csv`, in which each bound is the recomputed supremum rounded up at
+as many significant digits as the stored value has, and the column `digits` holds that count.
 
 `rigorous_bound_arb.py` proves the same bounds in the Arb ball arithmetic of python-flint, at a
-working precision of 1400 bits. It reads the stored weights and scales as exact rationals, encloses
+working precision of 1400 bits. It reads the stored weights and scales as exact rationals, stops
+unless the weights and scales are positive and the scales distinct, encloses
 each of the $2K$ zeros of the derivative of the error in an interval at whose ends the derivative has
 opposite signs, bounds the error over each interval by the mean value form, and so encloses the
 supremum over the whole real line. The count of $2K$ zeros is complete by the bound on the number of
 zeros of the derivative that follows from Lemma 4 of Kammler, "Chebyshev approximation of completely
 monotonic functions by sums of exponentials", SIAM Journal on Numerical Analysis 13 (1976), 761 to
-774, <https://doi.org/10.1137/0713062>. With `--deltas` it also proves
-that each stored bound is not below that supremum, and it encloses the minimax value from both sides
-by the de la Vallée Poussin inequality. Every inequality it prints is established by the ball
-arithmetic and not estimated in floating point.
+774, <https://doi.org/10.1137/0713062>. With `--deltas` it also proves that each stored bound is not
+below that supremum, and it stops with an error unless the file holds a row for every order
+requested. It ends with `ALL PROVED` only then, and without `--deltas` it ends with
+`ALL ENCLOSED, NO STORED BOUND COMPARED`. It also encloses the minimax value from both sides by the
+de la Vallée Poussin inequality, after proving that the mixture with weights normalised to unit sum
+alternates at the same points, which holds when the smallest extremum exceeds the defect
+$|1 - \sum_i w_i|$. Every inequality it prints is established by the ball arithmetic and not
+estimated in floating point.
 
 `check_interlacing.py` checks, in exact rational arithmetic on the stored decimals, that the scales
 and the cumulative weights of consecutive orders interlace. It then checks at 40 digits that the
@@ -115,16 +130,18 @@ python inst/solver/l2_k_high_precision.py 12 100 remez_ascent/minimax_k12_ascent
 cmp remez_ascent/hp/minimax_k12_hp.csv inst/certs/minimax_k12.csv && echo identical
 ```
 
-The first command ends with
+The first command ends with a line of the form
 
 ```
-  K = 12 PASS: Delta = 2.468742185551681555394819e-12, ratio to K - 1 = 0.19617516, spread 7.47e-152,
-  min weight 4.3389e-5, agreement 151.04 digits, 23 s
+  K = 12 PASS: Delta = ..., ratio to K - 1 = ..., spread ..., min weight ..., agreement ... digits, ... s
 ```
 
-(printed on one line, with a time that depends on the machine), and its summary
-`remez_ascent/minimax_k12_ascent_delta.txt` ends with `digits_agreeing_with_certified_file=99.454`
-and `status=PASS`. The 100-digit re-solve of the second command is byte-identical to the shipped
+which gives the level of the equioscillation to 25 digits, its ratio to the bound of order 11, the
+relative spread of the $2K$ extrema, the least weight, the number of digits on which the solves at
+the two precisions agree, and the time, which depends on the machine. Its summary
+`remez_ascent/minimax_k12_ascent_delta.txt` records the number of digits on which the solution agrees
+with the shipped `minimax_k12.csv` in the line `digits_agreeing_with_certified_file=`, and ends with
+`status=PASS`. The 100-digit re-solve of the second command is byte-identical to the shipped
 `minimax_k12.csv`, so the third prints `identical`. The driver `run_remez_ascent.sh` runs the first
 two steps for a range of orders:
 
@@ -174,12 +191,17 @@ K= 5  n_crit= 10  stored_sig=100  agree~100  tail/Delta=3.03e-29  PASS
 followed by the defect $1 - \sum_i w_i$, the suprema on the two half-lines, and the spread of the
 alternation. `rigorous_bound_arb.py` prints one line per order, with the proved upper bound on the
 supremum, the enclosure of the minimax value, the bound on the defect, the signs of the first and
-last extrema, and `stored bound holds: True` with the relative slack (below $3.1 \times 10^{-99}$ at
-every order), and its last line is `ALL PROVED`.
+last extrema, `stored bound holds: True` with the relative slack (below $3.1 \times 10^{-99}$ at
+every order), and the proved relative distance of the stored bound from the minimax value, which must
+be below $10^{-50}$ (it is at most $9.12 \times 10^{-68}$ over the orders 1 to 50). Its last line is
+`ALL PROVED`.
 
 `stage_strict_certs.sh N` assembles orders 1 to $N$ in the layout of `inst/certs`, each order taken
 from the re-solves in `remez_ascent/hp` when present and from `inst/certs` otherwise, recomputes every
 bound of the new `deltas.csv` with `--emit`, and verifies the result, which must end with `ALL PASS`.
+It stops with an error when a re-solve holds no bound to seed its row. The drivers
+`run_remez_ascent.sh` and `audit_remez_ascent.sh` end with exit status 1 when any re-solve, audit, or
+dual certificate fails.
 
 ```bash
 bash inst/solver/stage_strict_certs.sh 12            # writes staged_certs_1_12/

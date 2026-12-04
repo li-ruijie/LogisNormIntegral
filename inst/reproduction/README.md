@@ -1,17 +1,33 @@
 # Manuscript reproduction scripts
 
-Each script regenerates one artifact (table or figure) of the accompanying
-manuscript, Li (2026), [arXiv:2611.32270](https://arxiv.org/abs/2611.32270),
-from the cert data shipped with the package.
+Each script regenerates one or more tables, figures, or reported values of the
+accompanying manuscript, Li (2026), [arXiv:2611.32270](https://arxiv.org/abs/2611.32270),
+from the cert data shipped with the package. The section "Items of the paper"
+below names the script for every table and figure.
 
 ## Scripts
 
-- `Table1.R`: the manuscript's certified-constants table. Certified minimax constants
-  $\Delta_K^\star$ for $K = 1, \dots, 11$, with the closure pipeline
-  for each $K$.
-- `Frontier.R`: the certified frontier over every shipped order, the strict
-  certificates for $K = 1, \dots, 30$, with the ratio of successive bounds and an
-  empirical max-error check at every order.
+- `Frontier.R`: the table of certified minimax constants, $\Delta_K^\star$ for
+  $K = 1, \dots, 50$ to ten significant figures with the ratio of successive
+  constants to four decimals, read as text from `../certs/deltas.csv` and
+  `../certs_31_50/deltas.csv`, and a grid check of the package evaluation at the
+  orders 1 to 30 that it evaluates. Output: `Frontier.output.txt`.
+- `Rounding.R`: the table of the rounding of the computed value. At $K = 20$, 22,
+  24, and 30 it compares the plain double-precision sum, the reflected sum
+  (`method = "direct"`), and the default pair evaluation with 256-bit reference
+  values, and prints the proved bound $2^{-54} + 2^{-59} + \Delta_K$ of the pair
+  evaluation, the largest observed distance of each evaluation from the integral,
+  and the share of arguments at which each is more than $10^{-16}$ from it. It also
+  prints the largest excess of the distance of the pair evaluation from the
+  mixture of its own order over the final rounding, against the proved $2^{-59}$,
+  and it ends with the argument at which the reflected sum is
+  $3.52 \times 10^{-16}$ from the integral. Output: `Rounding.output.txt`, from
+  the run `Rscript Rounding.R full`.
+- `Figures.R`: the data of the two figures, the error of the $K = 5$ mixture with
+  its ten extrema and the error magnitudes of the mixtures of orders 1 to 11 at
+  256 bits, written to `tempdir()` as `fig-equiosc.dat`, `fig-equiosc-ext.dat`,
+  and `fig-convergence.dat`, with a summary on stdout. Output:
+  `Figures.output.txt`.
 - `Example1.R`: the application-section worked example and its method-comparison table, a quasi-Bayesian
   speed/bias/accuracy comparison of inner-integral methods (minimax at the
   $K = 24$ default and at $K = 17$ and $K = 11$, a 30-node Gauss-Hermite rule,
@@ -37,10 +53,16 @@ from the cert data shipped with the package.
   per outcome-prevalence regime, for the certified minimax $K = 11$ mixture. Off
   the same outer draws it also reports how often intervals for the odds ratio of
   the indirect effect cover the exact value, by the mixture and by the
-  rare-outcome closed form of Valeri and VanderWeele (2013). Output:
-  `Coverage.output.txt`.
+  rare-outcome closed form of Valeri and VanderWeele (2013). The regimes are the
+  three of `Example1.R` and two with a rare outcome, one at the same mediator
+  coefficients and one at half of them. Output: `Coverage.output.txt`.
+- `Trapezoid.R`: the explicit mixture beside the remark on the rate. The
+  trapezoidal rule in $\log s$ applied to the mixing integral, with its weights
+  divided by their sum, is a $K$-term mixture. For $K = 2, \dots, 14$ the script
+  chooses its step and centre by search and prints its uniform error beside
+  $\Delta_K^\star$ and the bound of the remark. Output: `Trapezoid.output.txt`.
 - `PublicData.R`: the odds ratio of the natural indirect effect on two public data
-  sets, exact by the certified $K = 22$ mixture against the rare-outcome closed form of
+  sets, exact by the certified $K = 24$ mixture against the rare-outcome closed form of
   Valeri and VanderWeele (2013). In the Western Collaborative Group Study (from the
   CRAN package `faraway`) body-mass index and blood pressure are states rather than
   interventions, measured at the same visit, so the script evaluates the mediation
@@ -67,20 +89,67 @@ from the cert data shipped with the package.
   certified minimax $K = 11$ mixture, both as a direct double-precision sum
   written out in the script and as one call of the package function, on the
   eight-point grid of the upstream bug report. Output: `PirjolTiming.output.txt`.
+- `GaussFermi.R`: the comparison with two approximations of the Gauss-Fermi
+  integral of semiconductor physics, against adaptive quadrature. It prints the
+  number of terms that the alternating error-function series needs for an error
+  of $10^{-2}$, $10^{-4}$, and $10^{-6}$ at six arguments, the largest absolute
+  and relative errors of the two-branch closed form of Paasch and Scheinert
+  (2010) over $|\eta| \le 30$ at six variances, and the relative error of the
+  tilted evaluation of the $K = 11$ mixture against its bound. Output:
+  `GaussFermi.output.txt`.
+
+## Items of the paper
+
+In the order in which they appear in the paper:
+
+- The figure of the equioscillation of the $K = 5$ error: `Figures.R`.
+- The table of certified minimax constants $\Delta_K^\star$, $K = 1, \dots, 50$:
+  `Frontier.R`.
+- The figure of the error magnitudes for $K = 1, \dots, 11$: `Figures.R`.
+- The table of the rounding of the computed value, and the argument at which the
+  reflected sum is $3.52 \times 10^{-16}$ from the integral: `Rounding.R`, run as
+  `Rscript Rounding.R full`, which draws 250,000 arguments at $K = 20$, 22, and 30
+  and 1,000,000 at $K = 24$ from a fixed seed and takes about two hours on one
+  core. `Rounding.output.txt` is the output of that run. Without an argument the
+  script draws 10,000 arguments for each order, the first 10,000 of the full run,
+  so its largest errors are smaller.
+- The table of the rare-outcome closed form against the exact odds ratio, by $v$
+  and by the outcome probability: `Example1.R`.
+- The values for the two public data sets reported in the text: `PublicData.R`.
+- The table of the error of each evaluator against $v$: `Quadrature.R`.
+- The table of alternative evaluations: its Gauss-Hermite entry comes from
+  `Quadrature.R`, and its entries for the two-branch approximation and the
+  error-function series from `GaussFermi.R`.
+- The table of population-averaged probabilities of random-intercept models:
+  `RandomIntercept.R`.
+- The pointwise comparison with the evaluator of Pirjol (2013) reported in the
+  text: `PirjolTiming.R`.
+- The table of the principal results of the appendices and their dependencies
+  holds no computed values.
+- The coverage of the quasi-Bayesian intervals reported in the text:
+  `Coverage.R`.
+- The uniform errors of the trapezoidal mixture in the remark on the rate:
+  `Trapezoid.R`.
+- The table of the method comparison for the natural indirect effect:
+  `Example1.R`.
 
 ## Running
 
 After `R CMD INSTALL ../..` or `devtools::install("../..")`:
 
 ```sh
-Rscript Table1.R
 Rscript Frontier.R
+Rscript Rounding.R
+Rscript Figures.R
 Rscript Example1.R
 Rscript Coverage.R
 Rscript PublicData.R
 Rscript Quadrature.R
 Rscript RandomIntercept.R
 ```
+
+`Rscript Rounding.R N` draws `N` arguments for each order, and
+`Rscript Rounding.R full` draws the sizes of the table of the paper.
 
 `PirjolTiming.R` additionally needs a clone of the upstream
 [`dan-pirjol/logisticNormal`](https://github.com/dan-pirjol/logisticNormal)
@@ -91,6 +160,8 @@ git clone https://github.com/dan-pirjol/logisticNormal
 Rscript PirjolTiming.R logisticNormal/R
 ```
 
+It prints to stdout, or to a file named by an optional second argument.
+
 A clone that predates the upstream correction of the loop bound receives the
 one-line fix of upstream pull request 1 in memory, so the cloned files are
 used unmodified on disk. A current clone runs as it is.
@@ -98,52 +169,67 @@ used unmodified on disk. A current clone runs as it is.
 Or directly from a clone without installing:
 
 ```sh
-Rscript -e 'devtools::load_all("../.."); source("Table1.R")'
+Rscript -e 'devtools::load_all("../.."); source("Frontier.R")'
 ```
 
-`Table1.R`, `Frontier.R`, `Example1.R`, `Coverage.R`, `PublicData.R`, `Quadrature.R`, and
-`RandomIntercept.R` all support the same
+`Frontier.R`, `Rounding.R`, `Figures.R`, `Example1.R`, `Coverage.R`, `PublicData.R`,
+`Quadrature.R`, and `RandomIntercept.R` all support the same
 two paths to the package, the installed `LogisNormIntegral` or
 `devtools::load_all` from a clone, and stop with the same message when neither
-is available. Devtools is therefore needed only for the clone path. `Table1.R`,
-`Frontier.R`, and `Coverage.R` read the certified constants via package
+is available. Devtools is therefore needed only for the clone path. `Frontier.R`
+reads the bounds as text from `deltas.csv` through `system.file()`, and `Rounding.R`
+and `Figures.R` read the decimal constants of `../certs/` in the same way.
+`Coverage.R` reads the certified constants via package
 accessors (`minimax_error(K)`, `minimax_weights(K)`, ...), while `Example1.R`
-reaches them through `LogisNormIntegral::logistic_normal_integral()`. `Table1.R`
-and `Frontier.R` print their tables to stdout in a near-publication format.
+reaches them through `LogisNormIntegral::logistic_normal_integral()`.
+`Frontier.R` and `Rounding.R` print their tables to stdout in a near-publication format.
 `PirjolTiming.R` reads `../certs/minimax_k11.csv` directly for its direct sum and
 calls the installed package for the other mixture column.
 
 ## Software environment
 
 The package depends only on base R (>= 3.5.0) and is compiled at installation. The scripts of
-this directory use the base
-pipe and need R 4.1.0 or later. `Table1.R`, `Frontier.R`, and
-`Coverage.R` use only base R and `LogisNormIntegral`. `Example1.R` additionally
-needs `statmod` (Gauss-Hermite cross-check of the ground-truth integral), and
+this directory use the base pipe and need R 4.1.0 or later. `Coverage.R`, `Example1.R`, and
+`PirjolTiming.R` also use the placeholder `_` of the pipe and need R 4.2.0 or later.
+`Frontier.R` and `Coverage.R` use only base R and `LogisNormIntegral`. `Rounding.R` and
+`Figures.R` need `Rmpfr` for their 256-bit values and stop with a message when it is absent.
+`Example1.R` additionally needs `statmod` (Gauss-Hermite cross-check of the ground-truth integral), and
 optionally the cloned upstream `logisticNormal` sources for its pointwise rows.
 `PublicData.R` needs the CRAN packages `faraway` and `mediation`, which it reads
 for their data alone. `Quadrature.R` needs `statmod`, and `RandomIntercept.R` needs
 `lme4` and `statmod`, with `HSAUR3`, `geepack`, `MASS`, and `mlmRev` for their data.
 `PirjolTiming.R` uses base R, the installed package, the shipped $K = 11$
-certificate, and the cloned upstream sources named above. Running the seven package-using scripts from a
+certificate, and the cloned upstream sources named above. Running the eight package-using scripts from a
 clone rather than against an installed package also needs `devtools`. The
 multivariate-normal parameter draws are made with base `chol()`, so `MASS` is
 needed only by `RandomIntercept.R`, which reads one data set from it.
 
 ## Expected output
 
-`Table1.R` prints 11 rows. The first 8 reproduce Monahan & Stefanski 1992
-Table 18.4.1 to 5 significant figures. The last 3 report the certifications of
-this work to 16 significant figures, the ceiling a double carries, with the
-audited full-precision bounds in `../certs/deltas.csv`. The monotonic ratio
-check at the bottom shows ratios increasing from 0.054 (K = 1→2) to 0.189
-(K = 10→11).
+`Frontier.R` prints 50 rows (K = 1..50, all strict), which agree with the table of
+the paper in every digit, from 9.457309176e-03 at K = 1 to 1.957152472e-34 at
+K = 50, with ratios rising from 0.0539 to 0.3017. The grid check that follows
+prints for K = 1..30 the allowed distance, rounded up, and the largest distance
+between `plogis()` and the mixture on the grid. From K = 13 on that distance
+exceeds Delta_K by the rounding of the two doubles compared, and from K = 19 on it
+is set by that rounding alone, one or two units of 2^-53 (about 1.11e-16), while
+the exact error of the mixture stays below Delta_K. Runs in about ten seconds.
 
-`Frontier.R` prints 30 rows (K = 1..30, all strict) and the empirical fp64
-max-error at every order. From K = 20 on the certified bound lies below the
-rounding of the returned double, so the empirical maximum there is set by the
-roundings of the mixture and of `plogis()`, one or two units of
-2^-53 (about 1.11e-16), while the exact error of the mixture stays below the bound.
+`Rounding.R` prints one row for each order. With the default of 10,000 arguments
+for each order the plain sum is up to 5.1e-16 from the integral and more than
+1e-16 from it at 18 to 22% of the arguments, the reflected sum up to 2.4e-16 and
+at 1.0 to 1.5% of them, and the pair evaluation up to 6.9e-17, within its bound
+at every argument. The figures for the two sums are observations on the arguments
+drawn and change with them. At the final argument the reflected sum is 3.52e-16
+from the integral. Runs in three to five minutes.
+
+`Figures.R` prints the names of the three files and a summary. The $K = 5$ error
+has ten extrema on (0, 13] with alternating signs, all of magnitude
+$\Delta_5^\star = 5.953 \times 10^{-7}$, the outermost at z = 12.0192. On the grid
+of the convergence data the largest error of every order lies within 0.002% of
+$\Delta_K^\star$, and all 2K extrema of every order lie inside the window. The
+three files are identical to the data from which the figures of the paper are
+drawn. Runs in about ten seconds.
 
 `Example1.R` prints a pointwise-accuracy table (K = 8/11/17 vs Monte Carlo) and a
 quasi-Bayesian NIE comparison across three outcome-prevalence regimes. The minimax

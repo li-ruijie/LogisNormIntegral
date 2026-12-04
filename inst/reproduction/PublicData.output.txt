@@ -1,6 +1,6 @@
 The odds ratio of the natural indirect effect on a public data set
 =========================================================================
-  Exact: the certified K = 22 mixture, conditional on the covariates of each
+  Exact: the certified K = 24 mixture, conditional on the covariates of each
   individual. Closed form: Valeri and VanderWeele (2013), rare outcome.
 
     data interaction    n prevalence v_exposed v_unexposed OR_rare_form OR_exact_mean OR_exact_min OR_exact_max rare_over_exact p_interaction mixture_abs_err

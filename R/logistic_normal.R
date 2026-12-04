@@ -11,21 +11,19 @@
 #'    crossover variance v ~ 6.0), which can destabilise confidence-interval bounds.
 #'
 #' 2. **Uniform Minimax Normal Scale Mixture**: A K-term minimax mixture
-#'    (Monahan & Stefanski 1992, certified in this project for every
-#'    K = 1, ..., 30)
-#'    gives a uniform absolute error <= Delta_K* across the entire parameter space
-#'    in exact arithmetic, and the returned double adds a proved rounding error
+#'    (Monahan & Stefanski 1992), shipped for every K = 1, ..., 30, gives a
+#'    uniform absolute error <= Delta_K* across the entire parameter space in
+#'    exact arithmetic, and the returned double adds a proved rounding error
 #'    of at most \eqn{2^{-54} + 1.74 \times 10^{-18}} to it.
-#'    For K = 1, ..., 11 these are the certified global minimax, proved to
-#'    equioscillate at 2K points and to be the unique global minimiser via the
-#'    varisolvency of the mixture family (see the package vignette). For
-#'    K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
-#'    same four certification criteria, with all weights positive, distinct
-#'    scales, a strict improvement on every lower order, and strict
-#'    equioscillation at 2K points. Monahan & Stefanski conjectured the
-#'    equioscillation and computed the K <= 8 values numerically. The error
-#'    bound Delta_K* is a verified property of the shipped mixture, independent
-#'    of the optimality claim.
+#'    For every K the best K-term mixture exists, has positive weights and
+#'    distinct scales, is the unique global minimiser, and has an error that
+#'    equioscillates at exactly 2K points, and the minimax error falls
+#'    strictly with K. Monahan & Stefanski conjectured the equioscillation and
+#'    computed the K <= 8 values numerically, and the proofs are in Li (2026),
+#'    arXiv:2611.32270. The shipped weights and scales are these minimax
+#'    mixtures computed to 100 significant digits, and the bound Delta_K* of
+#'    each order is proved in ball arithmetic for the shipped decimals
+#'    themselves.
 #'
 #' @details
 #' The certified minimax errors (Delta_K*) are bounded as follows, each entry
@@ -43,20 +41,20 @@
 #'   K = 10 \tab 6.647e-11 \tab K = 20 \tab 1.347e-17 \tab K = 30 \tab 1.450e-23
 #' }
 #' Each bound is the supremum over the real line of the error of the shipped
-#' decimal constants, rounded up at its last stored digit and verified in
-#' multiple-precision arithmetic (Python mpmath at 140 digits), and
-#' `minimax_error()` returns it at full double precision.
+#' decimal constants, rounded up at its last stored digit and proved in ball
+#' arithmetic (the Arb library, by `inst/solver/rigorous_bound_arb.py`), and
+#' `minimax_error()` returns it rounded up to a double.
 #' The default order is 24, the lowest whose bound lies below
 #' \eqn{2^{-64} \approx 5.42 \times 10^{-20}}. Each bound holds for the mixture
 #' of the stored decimal constants in exact arithmetic. The bound on the double
 #' that the functions return is given in the next section.
-#' See `vignette("certified-minimax")` for the equioscillation, local-minimality,
-#' and global-uniqueness (varisolvency) results.
+#' See `vignette("certified-minimax")` for the existence, equioscillation,
+#' uniqueness, and strict-descent results.
 #'
 #' Every function that takes an order `K` accepts a single whole number of at
 #' least 1. A whole number above 30 is set to 30 with a warning, since 30 is
 #' the highest order shipped and the rounding of the returned double exceeds
-#' \eqn{\Delta_K^\star} from K = 20 on.
+#' \eqn{\Delta_K^\star} from K = 19 on.
 #'
 #' @section Accuracy of the returned double:
 #' The value returned by [logistic_normal_integral()] and
@@ -78,27 +76,39 @@
 #' double arithmetic with rounding to nearest, no wider intermediate precision,
 #' and no fusing of a multiplication with an addition, and it assumes nothing
 #' about `pnorm()`. The evaluation runs in compiled code whose source forbids
-#' such fusing. When the package is loaded, that code is checked against stored
-#' reference values, and if the check fails an R implementation of the same
-#' operations runs in its place, more slowly and with the same bound, and a
-#' startup message says so. Here
+#' such fusing. When the package is loaded, a run-time test checks that the
+#' compiled code rounds a product and a subtraction separately, since a
+#' compiler option can override the source, and that it rounds a square root
+#' once, and the compiled code is checked against stored reference values. If
+#' any check fails, an R implementation of the same operations runs in its
+#' place, more slowly and with the same bound, provided that it passes the
+#' reference check itself, and a startup message says so when the package is
+#' attached. If neither passes, the startup message says that the proved rounding bound does not
+#' hold on that platform. Here
 #' \eqn{2^{-54} \approx 5.55 \times 10^{-17}} is the rounding of a number in
 #' \eqn{[1/2, 1)} to a double, which no double-precision result can avoid, and
 #' \eqn{2^{-59} < 1.74 \times 10^{-18}} bounds all the arithmetic before it. The
 #' total bound is at most \eqn{1.15 \times 10^{-16}} at K = 19,
 #' \eqn{7.08 \times 10^{-17}} at K = 20, and \eqn{5.81 \times 10^{-17}} at
 #' K = 22, and it lies below \eqn{10^{-16}} exactly for K = 20, ..., 30. From
-#' K = 20 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
+#' K = 19 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
 #' constants and the table that the proof relies on are shipped as exact text
 #' in `inst/certs/dd_constants.csv` and `inst/certs/phi_table.csv`, and the
 #' proof is given in the accompanying paper.
 #'
-#' Outside that range (a non-finite argument, \eqn{|\eta| > 2^{500}},
-#' \eqn{v > 2^{500}}, or \eqn{v < 0}) the functions return the sum of the
-#' products \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})} formed in double
-#' precision with `pnorm()`,
-#' reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
-#' is proved for that value.
+#' Outside that range, for a non-finite argument or for
+#' \eqn{|\eta| > 2^{500}} or \eqn{v > 2^{500}}, the functions return the
+#' reflected sum of the products
+#' \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})}, formed in double precision
+#' with `pnorm()` at \eqn{-|\eta|} and subtracted from one for
+#' \eqn{\eta > 0}, and no bound is proved for that value. The sum gives the
+#' limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta}, 1/2 up
+#' to rounding for a finite \eqn{\eta} with an infinite \eqn{v}, and 0 for
+#' `logistic_normal_integral(-1e308, 1e308)`. An infinite \eqn{\eta} with an
+#' infinite \eqn{v} gives `NaN`, since the integral has no limit there, and a
+#' missing argument gives `NA`. A negative `v` is not a variance, and
+#' [logistic_normal_integral()] returns `NaN` at every such element, with one
+#' warning for the call.
 #'
 #' @section Choosing the order and the method:
 #' Two arguments trade speed against accuracy. They are the order `K` and, in
@@ -107,22 +117,29 @@
 #' **The method decides what is known about the last digits.**
 #' `method = "double-double"`, the default, is the evaluation of the previous
 #' section. Its result carries the proved bound
-#' `minimax_error(K, rounding = TRUE)`. `method = "direct"` forms the sum of
-#' `w * pnorm()` in double precision. No rounding bound is proved for it, since
-#' none is documented for `pnorm()`, and `minimax_error(K, rounding = TRUE)`
-#' does not apply to it. Measured against 256-bit values at 1.75 million
-#' arguments, the direct sum was up to \eqn{2.93 \times 10^{-16}} from the
-#' integral at orders 20 to 30, five times the rounding that no double can
-#' avoid, and more than \eqn{10^{-16}} from it at about one argument in a
-#' hundred.
+#' `minimax_error(K, rounding = TRUE)`. `method = "direct"` forms the
+#' reflected sum, the sum of `w * pnorm()` in double precision at
+#' \eqn{-|\eta|}, subtracted from one for \eqn{\eta > 0}. No rounding bound is
+#' proved for it, since none is documented for `pnorm()`, and
+#' `minimax_error(K, rounding = TRUE)` does not apply to it. Measured against
+#' 256-bit values at 1.75 million arguments at the orders 20, 22, 24, and 30
+#' (the run `Rscript Rounding.R full` of `inst/reproduction`), it was up to
+#' \eqn{2.80 \times 10^{-16}} from the integral, and more than
+#' \eqn{10^{-16}} from it at about one argument in a hundred, a share that
+#' depends on how the arguments are drawn. A search directed at it found
+#' \eqn{3.52 \times 10^{-16}} at K = 30, more than six times the rounding that
+#' no double can avoid. These figures are observations, and no maximum is
+#' known.
 #'
 #' **The order decides the error of the mixture itself**, the bound
 #' \eqn{\Delta_K^\star} of the table above, and the cost of either method is
-#' proportional to K. Raising the order helps only until \eqn{\Delta_K^\star}
-#' falls below the rounding of the method. For the default that is K = 20,
-#' and from K = 24 on a higher order changes the total bound by less than one
-#' part in a thousand. For the direct sum it is K = 19, beyond which its
-#' rounding hides any gain.
+#' proportional to K. Raising the order helps only while \eqn{\Delta_K^\star}
+#' is not small against the rounding of the method. For the default,
+#' \eqn{\Delta_K^\star} falls below the rounding term at K = 19, the total
+#' bound falls below \eqn{10^{-16}} at K = 20, and from K = 24 on a higher
+#' order changes the total bound by less than one part in a thousand. For the
+#' reflected sum the limit is K = 19, beyond which its rounding hides any
+#' gain.
 #'
 #' \tabular{lll}{
 #'   **Requirement** \tab **Choice** \tab **Error of the returned double** \cr
@@ -131,7 +148,8 @@
 #'   The same, at the lowest cost \tab default method, K = 20 \tab
 #'     at most \eqn{7.08 \times 10^{-17}}, proved \cr
 #'   The last digits are immaterial \tab `"direct"`, K = 19 \tab
-#'     about \eqn{3 \times 10^{-16}}, measured \cr
+#'     no proved bound, up to \eqn{3.52 \times 10^{-16}} observed at orders
+#'     20 to 30 \cr
 #'   Statistical work to ten digits \tab either method, K = 11 \tab
 #'     at most \eqn{1.26 \times 10^{-11}}, where rounding is negligible \cr
 #'   Statistical work to eight digits \tab either method, K = 8 \tab
@@ -178,12 +196,14 @@ NULL
 # 2.5, which as.integer() alone would truncate to 2 without a warning. A whole
 # number above 30 is set to 30 with a warning, since 30 is the highest order
 # shipped and the rounding of the returned double exceeds the bound of every
-# order from 20 on.
+# order from 19 on.
 .check_order <- function(K) {
   if (!is.numeric(K) || length(K) != 1L || !is.finite(K) || K != round(K) ||
       K < 1) {
-    stop("K must be a single whole number of at least 1, and got ",
-         paste(deparse(K), collapse = " "), ".", call. = FALSE)
+    shown <- if (is.numeric(K) && length(K) == 1L) format(K, digits = 17)
+             else paste(deparse(K), collapse = " ")
+    stop("K must be a single whole number of at least 1, and got ", shown, ".",
+         call. = FALSE)
   }
   if (K > 30) {
     warning("K = ", format(K), " is above 30, the highest order available, ",
@@ -209,20 +229,24 @@ NULL
 #' \eqn{\Lambda(z)}. The section on the returned double in [logistic_normal]
 #' gives the details.
 #'
-#' @param z Numeric (scalar or vector) argument.
+#' @param z Numeric (scalar, vector, or array) argument. A logical value is
+#'   accepted, so that a bare `NA` passes, and anything else stops with an
+#'   error.
 #' @param K Integer in 1..30, giving the approximation order. A whole number
 #'   above 30 is set to 30 with a warning. Default 24, the lowest order whose
 #'   certified bound lies below \eqn{2^{-64}}.
 #' @param method `"double-double"`, the default, evaluates the mixture in
 #'   double-double arithmetic, with the proved rounding bound described above.
-#'   `"direct"` forms the sum of `w * pnorm()` in double precision at
-#'   \eqn{-|z|} and reflects it. It carries no proved rounding bound. Measured
-#'   against 256-bit values at 1.75 million arguments, it was up to
-#'   \eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
-#'   `minimax_error(K, rounding = TRUE)` does not apply to it. The section on
-#'   choosing the order and the method in [logistic_normal] says when each
-#'   is the better choice.
-#' @return The mixture CDF evaluated at z.
+#'   `"direct"` returns the reflected sum, the sum of `w * pnorm()` formed in
+#'   double precision at \eqn{-|z|} and subtracted from one for \eqn{z > 0}.
+#'   It carries no proved rounding bound, and
+#'   `minimax_error(K, rounding = TRUE)` does not apply to it. Its largest
+#'   observed distance from the integral is \eqn{3.52 \times 10^{-16}}, found
+#'   by a search directed at it at K = 30, and no maximum is known. The
+#'   section on choosing the order and the method in [logistic_normal] says
+#'   when each is the better choice.
+#' @return A double vector, the mixture CDF evaluated at `z`, with the names
+#'   and dimensions of `z` and no other attribute.
 #' @export
 #' @examples
 #' phi_minimax_mixture(0, K = 8)      # ~ 0.5
@@ -240,8 +264,8 @@ phi_minimax_mixture <- function(z, K = 24L, method = c("double-double", "direct"
 #'
 #' In exact arithmetic the mixture \eqn{\widehat{I}_K} of the stored constants
 #' satisfies \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
-#' where \eqn{\Delta_K^\star} is the certified bound returned by
-#' `minimax_error()` (for K <= 11 the proved global minimax).
+#' where \eqn{\Delta_K^\star} is the proved bound returned by
+#' `minimax_error()`.
 #'
 #' The mixture is evaluated in double-double arithmetic and rounded to a double
 #' once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
@@ -253,55 +277,143 @@ phi_minimax_mixture <- function(z, K = 24L, method = c("double-double", "direct"
 #' value of `minimax_error(K, rounding = TRUE)`. That total is at most
 #' \eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
 #' bound is proved. The section on the returned double in [logistic_normal]
-#' gives the details.
+#' gives the details, including the values returned at infinite, huge, and
+#' missing arguments.
 #'
-#' The bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
-#' \eqn{e^{\eta + v/2}} while the mixture decays faster, so the relative
-#' error of the mixture tends to one there and every significant digit is
-#' lost. With `relative = TRUE`, every argument with
-#' \eqn{\eta < -v/2} is evaluated through the exact identity
+#' The bound is absolute, and a small value of the integral can lose all its
+#' relative accuracy. With `relative = TRUE` the small values are evaluated
+#' through an exact identity that bounds the relative error instead. The
+#' section below says when to use it.
+#'
+#' @section Small values and relative accuracy:
+#' **What `relative = TRUE` does.** The bound \eqn{\Delta_K^\star} is
+#' absolute. As \eqn{\eta \to -\infty} the integral decays like
+#' \eqn{e^{\eta + v/2}}, while the mixture decays like a Gaussian tail, so the
+#' relative error of the mixture tends to one and every significant digit is
+#' lost. With `relative = TRUE` every argument with \eqn{\eta < -v/2} is
+#' evaluated through the exact identity
 #' \deqn{I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v),}
 #' which follows from \eqn{\Lambda(x) = e^{x} \Lambda(-x)}, and every other
-#' argument is evaluated as usual. In exact arithmetic the relative error is
-#' then at most \eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the
-#' value `minimax_relative_error()` bounds. The proved rounding bound covers
-#' the mixture factor \eqn{\widehat{I}_K(-\eta - v, v)} alone. The rounding of
-#' the tilted argument \eqn{-\eta - v}, of `exp()`, and of the product lies
-#' outside it, so no bound is proved for the tilted result in double precision.
-#' This serves uses that need small values
-#' of the integral to a fixed relative accuracy, such as the Gauss-Fermi
-#' integral of semiconductor physics, which is \eqn{I(\eta, v)} with
-#' \eqn{\eta} the reduced Fermi level and \eqn{v} the squared width of a
-#' Gaussian density of states. The default stays `FALSE`, since the mixture
-#' satisfies \eqn{\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1}, the
-#' weights summing to one, and is the expression the mediation formulas are
-#' stated for.
+#' argument is evaluated as usual. The second factor is at least
+#' \eqn{I(-v/2, v)}, so in exact arithmetic the absolute bound becomes the
+#' relative bound \eqn{\Delta_K^\star / I(-v/2, v)}, which holds at every
+#' \eqn{\eta}, depends on \eqn{v} alone, and is returned by
+#' [minimax_relative_error()].
 #'
-#' @param eta Mean of the Gaussian predictor (scalar or vector).
-#' @param v Variance of the Gaussian predictor (scalar or vector).
+#' The relative errors measured at \eqn{v = 1} show the effect. The two middle
+#' columns are the default evaluation at K = 11 and K = 24, and the last
+#' column is the tilted evaluation, the worse of the two orders.
+#' \tabular{rrrrr}{
+#'   \eqn{\eta} \tab \eqn{I(\eta, 1)} \tab K = 11 \tab K = 24 \tab
+#'     `relative = TRUE` \cr
+#'   \eqn{-5} \tab 1.1e-2 \tab 2e-13 \tab 0 \tab below 5e-16 \cr
+#'   \eqn{-10} \tab 7.5e-5 \tab 5e-9 \tab 0 \tab below 3e-13 \cr
+#'   \eqn{-20} \tab 3.4e-9 \tab 1e-3 \tab 9e-13 \tab below 3e-12 \cr
+#'   \eqn{-30} \tab 1.5e-13 \tab 0.67 \tab 5e-8 \tab below 3e-13 \cr
+#'   \eqn{-40} \tab 7.0e-18 \tab 1.0 \tab 6e-3 \tab 0 \cr
+#'   \eqn{-60} \tab 1.4e-26 \tab 1.0 \tab 0.93 \tab 0
+#' }
+#'
+#' **When to use it.** Use `relative = TRUE` when the answer is a small
+#' probability that will be divided, logged, or multiplied by something large.
+#' Such uses include risk ratios and odds ratios of rare outcomes,
+#' log-likelihood contributions \eqn{\log I} of rare events, upper tails, and
+#' the Gauss-Fermi integral of semiconductor physics in the nondegenerate
+#' regime, which is \eqn{I(\eta, v)} with \eqn{\eta} the reduced Fermi level
+#' and \eqn{v} the squared width of a Gaussian density of states. At K = 24
+#' the ratio \eqn{I(-24, 1) / I(-25, 1)} is 2.718281827558 by default and
+#' 2.718281828168 with `relative = TRUE`, the latter correct to the digits
+#' shown. For an upper tail \eqn{1 - I(\eta, v)} at a large \eqn{\eta},
+#' compute `logistic_normal_integral(-eta, v, relative = TRUE)`, which equals
+#' it by symmetry, and do not subtract from one.
+#'
+#' **When it is not needed.** Where \eqn{\eta \ge -v/2} nothing is tilted,
+#' and the result is identical to the default. Where the value is not small
+#' the default already suffices. At K = 24 it is good to \eqn{10^{-10}} in
+#' relative terms for any value above about \eqn{6 \times 10^{-7}}, and at
+#' K = 11 the same needs a value above about 0.1. For a difference of
+#' probabilities, such as a risk difference or an indirect effect on the
+#' difference scale, the absolute error is what counts, and the tilt brings
+#' nothing.
+#'
+#' **Why it is not the default.** In exact arithmetic tilting costs nothing,
+#' since for \eqn{\eta < -v/2} the tilted error is at most
+#' \eqn{e^{\eta + v/2} \Delta_K^\star}. In double precision it has these
+#' costs.
+#' \enumerate{
+#'   \item The proved rounding bound is lost on every argument with
+#'     \eqn{\eta < -v/2}, which for a small \eqn{v} is nearly half of all
+#'     arguments, values near one half included. The bound covers the mixture
+#'     factor \eqn{\widehat{I}_K(-\eta - v, v)} alone, and the rounding of the
+#'     tilted argument \eqn{-\eta - v}, of `exp()`, and of the product lies
+#'     outside it. Measured at K = 24 for \eqn{v} = 0.01, 0.25, 1, and 9, on
+#'     4000 arguments at each with \eqn{\eta} between \eqn{-v/2 - 3} and
+#'     \eqn{-v/2}, the default was within 1.0 unit of \eqn{2^{-53}} in relative
+#'     terms and the tilted value within 2.2 to 3.0 units, with nothing proved.
+#'   \item The exact complement is lost. By default the values at \eqn{\eta}
+#'     and \eqn{-\eta} sum to exactly one, and with the tilt they miss it by
+#'     rounding.
+#'   \item The tilted function is no longer a mixture of normal distribution
+#'     functions. It has a seam at \eqn{\eta = -v/2}, where its derivative
+#'     jumps by an amount of the order of \eqn{\Delta_K^\star}, and the
+#'     formulas of mediation effects, their derivatives, and the collapse over
+#'     several mediators are stated for the untilted sum.
+#'   \item `exp()` differs between mathematical libraries in the last bit, so
+#'     tilted results need not be identical across platforms.
+#'   \item The guarantee weakens as \eqn{v} grows. At K = 11 it is at most
+#'     \eqn{3.17 \times 10^{-11}} at \eqn{v = 1}, \eqn{6.07 \times 10^{-9}} at
+#'     \eqn{v = 36}, and \eqn{2.82 \times 10^{-5}} at \eqn{v = 100}, and at
+#'     K = 24 it is at most \eqn{1.21 \times 10^{-19}},
+#'     \eqn{2.32 \times 10^{-17}}, and \eqn{1.08 \times 10^{-13}}. For a large
+#'     \eqn{v}, raise K and read the guarantee from
+#'     [minimax_relative_error()].
+#' }
+#'
+#' @param eta Mean of the Gaussian predictor (scalar, vector, or array).
+#' @param v Variance of the Gaussian predictor (scalar, vector, or array). A
+#'   negative `v` gives `NaN` at that element, with one warning for the call.
+#'   Both `eta` and `v` must be numeric, or logical so that a bare `NA` passes,
+#'   and anything else stops with an error. They are recycled to the length of
+#'   the longer, with one warning when that length is not a multiple of the
+#'   shorter.
 #' @param K Integer in 1..30, giving the approximation order. A whole number
 #'   above 30 is set to 30 with a warning. Default 24, the lowest order whose
 #'   certified bound lies below \eqn{2^{-64}}.
 #' @param relative `TRUE` to evaluate arguments with `eta < -v / 2` through the
-#'   exponential-tilt identity, which bounds the relative error. Default
-#'   `FALSE`, the mixture itself.
+#'   exponential-tilt identity, which bounds the relative error (see the
+#'   section on small values). Default `FALSE`, the mixture itself.
 #' @param method `"double-double"`, the default, evaluates the mixture in
 #'   double-double arithmetic, with the proved rounding bound described above.
-#'   `"direct"` forms the sum of `w * pnorm()` in double precision at
-#'   \eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
-#'   against 256-bit values at 1.75 million arguments, it was up to
-#'   \eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
-#'   `minimax_error(K, rounding = TRUE)` does not apply to it. The section on
-#'   choosing the order and the method in [logistic_normal] says when each
-#'   is the better choice.
-#' @return The approximated integral, vectorised over (eta, v).
+#'   `"direct"` returns the reflected sum, the sum of `w * pnorm()` formed in
+#'   double precision at \eqn{-|\eta|} and subtracted from one for
+#'   \eqn{\eta > 0}. It carries no proved rounding bound, and
+#'   `minimax_error(K, rounding = TRUE)` does not apply to it. Its largest
+#'   observed distance from the integral is \eqn{3.52 \times 10^{-16}}, found
+#'   by a search directed at it at K = 30, and no maximum is known. The
+#'   section on choosing the order and the method in [logistic_normal] says
+#'   when each is the better choice.
+#' @return A double vector, the approximated integral, vectorised over
+#'   (eta, v). It carries the names and dimensions of the longer argument and
+#'   no other attribute.
 #' @export
 #' @examples
 #' # E[Lambda(Y)], Y ~ N(eta, v), via the certified mixture
 #' logistic_normal_integral(0, 1)                  # 0.5 by symmetry
 #' logistic_normal_integral(c(-1, 0, 1), v = 2, K = 11)
-#' # A small value, to relative accuracy
-#' logistic_normal_integral(-30, 1, K = 11, relative = TRUE)
+#'
+#' # A ratio of two rare probabilities needs relative accuracy
+#' rare <- logistic_normal_integral(c(-24, -25), 1)
+#' tilted <- logistic_normal_integral(c(-24, -25), 1, relative = TRUE)
+#' print(rare[1] / rare[2], digits = 13)      # 2.718281827558
+#' print(tilted[1] / tilted[2], digits = 13)  # 2.718281828168, correct
+#'
+#' # An upper tail 1 - I(30, 1), by symmetry and not by subtraction
+#' 1 - logistic_normal_integral(30, 1)                # 1.54321e-13, 4th digit wrong
+#' logistic_normal_integral(-30, 1, relative = TRUE)  # 1.542811e-13
+#'
+#' # The relative guarantee weakens as v grows, and a higher order restores it
+#' minimax_relative_error(c(1, 36, 100), K = 11)  # <= 3.17e-11, 6.07e-9, 2.82e-5
+#' minimax_relative_error(c(1, 36, 100), K = 24)  # <= 1.21e-19, 2.32e-17, 1.08e-13
 logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
                                      method = c("double-double", "direct")) {
   K <- .check_order(K)
@@ -310,9 +422,15 @@ logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
     stop("relative must be TRUE or FALSE.")
   }
   if (relative) {
-    tilt <- eta < -v / 2
-    value <- logistic_normal_integral(ifelse(tilt, -eta - v, eta), v, K, method = method)
-    return(ifelse(tilt, exp(eta + v / 2) * value, value))
+    arguments <- .mixture_arguments(eta, v)
+    eta <- arguments[["eta"]]
+    v <- arguments[["v"]]
+    ## A missing argument and a negative v are left to the untilted evaluation,
+    ## which returns NA and NaN for them.
+    tilt <- !is.na(eta) & !is.na(v) & v >= 0 & eta < -v / 2
+    value <- .mixture_recycled(ifelse(tilt, -eta - v, eta), v, K, method)
+    tilted <- as.numeric(ifelse(tilt, exp(eta + v / 2) * value, value))
+    return(`attributes<-`(tilted, arguments[["shape"]]))
   }
   .mixture_value(eta, v, K, method)
 }
@@ -341,7 +459,7 @@ logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
 #' The bound with rounding is at most \eqn{1.15 \times 10^{-16}} at K = 19,
 #' \eqn{7.08 \times 10^{-17}} at K = 20, \eqn{5.81 \times 10^{-17}} at K = 22,
 #' and \eqn{5.73 \times 10^{-17}} at the default K = 24, and it lies below
-#' \eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 20 on the rounding term
+#' \eqn{10^{-16}} exactly for K = 20, ..., 30. From K = 19 on the rounding term
 #' exceeds \eqn{\Delta_K^\star}. The section on the returned double in
 #' [logistic_normal] describes the evaluation.
 #'
@@ -353,9 +471,9 @@ logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
 #'   the returned double, where \eqn{2^{-54}} bounds the final rounding to a
 #'   double and \eqn{1.74 \times 10^{-18}}, a decimal just above
 #'   \eqn{2^{-59}}, bounds the arithmetic before it.
-#' @return A number. With `rounding = FALSE`, the certified
-#'   \eqn{\Delta_K^\star} (for K <= 11 the proved global minimax), stored as
-#'   the smallest double not below the certified decimal. With
+#' @return A number. With `rounding = FALSE`, the proved bound
+#'   \eqn{\Delta_K^\star}, stored as the smallest double not below the decimal
+#'   bound of `inst/certs/deltas.csv`. With
 #'   `rounding = TRUE`, that number plus \eqn{2^{-54} + 1.74 \times 10^{-18}}.
 #' @export
 #' @examples
@@ -392,28 +510,45 @@ minimax_error <- function(K = 24L, rounding = FALSE) {
 #' bound being a lower bound on the integral.
 #' The bound weakens as `v` grows, since \eqn{I(-v/2, v)} decreases, and where
 #' the mixture value does not exceed \eqn{\epsilon_K} no guarantee is
-#' available and the result is `Inf`.
+#' available and the result is `Inf`. This includes an infinite `v` and every
+#' `v` so large that the mixture value at \eqn{-v/2} is zero in double
+#' precision.
 #'
 #' In double precision the mixture factor of the tilted evaluation carries the
 #' proved rounding error described in [logistic_normal_integral()] in addition.
 #' No bound is proved for the rounding of the tilted argument, of `exp()`, and
 #' of the product, so the value returned here bounds the relative error of the
-#' tilted result in exact arithmetic only.
+#' tilted result in exact arithmetic only. The section on small values in
+#' [logistic_normal_integral()] says when the tilted evaluation is worth its
+#' costs.
 #'
-#' @param v Variance of the Gaussian predictor (scalar or vector).
+#' @param v Variance of the Gaussian predictor (scalar, vector, or array),
+#'   numeric or logical. Anything else stops with an error.
 #' @param K Integer in 1..30, giving the approximation order. A whole number
 #'   above 30 is set to 30 with a warning. Default 24.
-#' @return The relative error bound, vectorised over `v`, or `Inf` where there
-#'   is none.
+#' @return A double vector of the relative error bounds, vectorised over `v`,
+#'   with the names and dimensions of `v` and no other attribute. It is `Inf`
+#'   where there is no guarantee, `NA` where `v` is missing, and `NaN` where
+#'   `v` is negative, with one warning for the call.
 #' @export
 #' @examples
 #' minimax_relative_error(c(1, 9, 36), K = 11)  # 3.2e-11, 1.3e-10, 6.1e-9
+#' minimax_relative_error(c(1, 36, 100), K = 24)  # <= 1.21e-19, 2.32e-17, 1.08e-13
+#' minimax_relative_error(c(Inf, NA))             # Inf NA
 minimax_relative_error <- function(v, K = 24L) {
   K <- .check_order(K)
-  delta <- minimax_error(K)
-  floor_value <- logistic_normal_integral(-v / 2, v, K) -
+  arguments <- .mixture_arguments(v, v)
+  v <- arguments[["v"]]
+  floor_value <- .mixture_recycled(-v / 2, v, K, "double-double") -
     minimax_error(K, rounding = TRUE)
-  ifelse(floor_value > 0, delta / floor_value, Inf)
+  ## No guarantee where the lower bound on the integral is not positive, which
+  ## includes an infinite v, where the mixture value is not a number.
+  guaranteed <- !is.na(floor_value) & floor_value > 0
+  bound <- replace(rep_len(Inf, length(v)), guaranteed,
+                   minimax_error(K) / floor_value[guaranteed])
+  bound <- replace(bound, is.na(v), NA_real_)
+  bound <- replace(bound, !is.na(v) & v < 0, NaN)
+  `attributes<-`(bound, arguments[["shape"]])
 }
 
 #' Certified minimax weights for K-term mixture
@@ -427,7 +562,7 @@ minimax_relative_error <- function(v, K = 24L) {
 #'   above 30 is set to 30 with a warning. Default 24.
 #' @return Numeric vector of K positive weights, the doubles nearest to the
 #'   certified decimals. The decimals sum to 1 up to a defect of at most
-#'   \eqn{1.2 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
+#'   \eqn{1.23 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
 #' @export
 #' @examples
 #' w <- minimax_weights(8)
@@ -488,14 +623,23 @@ minimax_scales <- function(K = 24L) {
 #' phi_small_v(c(-1, 0, 1), v = 0.5, order = 2)
 phi_small_v <- function(eta, v, order = 1) {
   .assert_order(order, "phi_small_v")
-  beta <- eta - v / 2
-  prefactor <- 0.5 * exp(v / 8 - eta / 2)
-  c <- cosh(beta / 2)
-  term0 <- 1 / c
-  res <- term0
+  if (!is.numeric(eta) || !is.numeric(v)) {
+    stop("phi_small_v: eta and v must be numeric.", call. = FALSE)
+  }
+  if (any(is.infinite(eta)) || any(is.infinite(v)) || any(v < 0, na.rm = TRUE)) {
+    stop("phi_small_v needs a finite eta and a finite nonnegative v.", call. = FALSE)
+  }
+  ## The series is 0.5 exp(v/8 - eta/2) sech(beta/2) times a polynomial in
+  ## S = sech(beta/2), with beta = eta - v/2. It is formed from exp(-|beta|/2),
+  ## which cannot overflow, where cosh(beta/2) and its powers overflow once
+  ## |beta| exceeds about 470, and the prefactor alone once eta is below -1420.
+  half <- abs(eta - v / 2) / 2
+  S <- 2 * exp(-half) / (1 + exp(-2 * half))
+  lead <- exp(v / 8 - eta / 2 - half) / (1 + exp(-2 * half))
+  res <- 1
   if (order >= 1) {
-    term1 <- 0.25 * (c^2 - 2) / c^3
-    res <- res + (v / 2) * term1
+    ## 0.25 (cosh^2 - 2) / cosh^3, divided by sech.
+    res <- res + (v / 2) * 0.25 * (1 - 2 * S^2)
   }
   if (order >= 2) {
     # Closed-form 4th derivative of sech(x/2) at x = beta (the heat-kernel
@@ -503,10 +647,9 @@ phi_small_v <- function(eta, v, order = 1) {
     # The large-v branch uses the identical expression in cos. A 5-point
     # finite difference divides cancellation noise by h^4, so the correction
     # was dominated by roundoff (order-2 error worse than order-1).
-    f4 <- (1 / 16) * (1 / c - 20 / c^3 + 24 / c^5)
-    res <- res + 0.5 * (v / 2)^2 * f4
+    res <- res + 0.5 * (v / 2)^2 * (1 / 16) * (1 - 20 * S^2 + 24 * S^4)
   }
-  prefactor * res
+  lead * res
 }
 
 # Scalar contract for the large-v and dispatch asymptotic functions. Their
@@ -528,9 +671,14 @@ phi_small_v <- function(eta, v, order = 1) {
 # silently returned the order-2 value.
 .MAX_ASYMPTOTIC_ORDER <- 2L
 
+# The continuation of the large-variance series applies Pirjol's recurrence
+# floor(|eta| / v) times. Above this many steps v is far too small for that
+# series to mean anything, and the loop would run for minutes.
+.MAX_CONTINUATION <- 1e4
+
 .assert_order <- function(order, fn) {
   if (length(order) != 1L || !is.numeric(order) || !is.finite(order) ||
-      order != as.integer(order) || order < 0L ||
+      order != round(order) || order < 0L ||
       order > .MAX_ASYMPTOTIC_ORDER) {
     stop(fn, " supports `order` 0, 1, or ", .MAX_ASYMPTOTIC_ORDER,
          " only, and got ", paste(format(order), collapse = ", "),
@@ -568,6 +716,9 @@ phi_small_v <- function(eta, v, order = 1) {
 phi_large_v_base <- function(eta, v, order = 1) {
   .assert_scalar_eta_v(eta, v, "phi_large_v_base")
   .assert_order(order, "phi_large_v_base")
+  if (!is.numeric(eta) || !is.numeric(v) || !is.finite(eta) || !is.finite(v)) {
+    stop("phi_large_v_base needs a finite eta and a finite positive v.", call. = FALSE)
+  }
   if (eta <= 0 || eta >= v) stop("phi_large_v_base is only valid for 0 < eta < v")
   a <- pi * (1 - 2 * eta / v)
   prefactor <- sqrt(pi / (2 * v)) * exp(-eta^2 / (2 * v))
@@ -589,10 +740,14 @@ phi_large_v_base <- function(eta, v, order = 1) {
 #'
 #' Maps any (eta, v) into the fundamental domain via Pirjol's recurrences. The
 #' recurrences are exact, so the accuracy is that of [phi_large_v_base] at the
-#' reduced argument and its regime of validity carries over unchanged.
+#' reduced argument and its regime of validity carries over unchanged. The
+#' continuation applies the recurrence \eqn{\lfloor |\eta| / v \rfloor} times,
+#' and the function stops with an error when that exceeds \eqn{10^4} steps,
+#' since the large-variance series has no meaning at so small a `v`.
 #'
-#' @param eta Mean of the Gaussian predictor (scalar).
-#' @param v Variance of the Gaussian predictor (scalar).
+#' @param eta Mean of the Gaussian predictor (scalar), finite.
+#' @param v Variance of the Gaussian predictor (scalar), finite and positive.
+#'   Any other `eta` or `v` stops with an error.
 #' @param order Number of correction terms (0, 1, or 2)
 #' @return A numeric scalar, the large-variance asymptotic approximation to
 #'   \eqn{\varphi(\eta, v) = 1 - I(\eta, v)} at (eta, v), continued from the
@@ -605,6 +760,15 @@ phi_large_v_base <- function(eta, v, order = 1) {
 phi_large_v_global <- function(eta, v, order = 1) {
   .assert_scalar_eta_v(eta, v, "phi_large_v_global")
   .assert_order(order, "phi_large_v_global")
+  if (!is.finite(eta) || !is.finite(v) || v <= 0) {
+    stop("phi_large_v_global needs a finite eta and a finite positive v.",
+         call. = FALSE)
+  }
+  if (abs(eta) / v > .MAX_CONTINUATION) {
+    stop("phi_large_v_global: the continuation takes |eta| / v steps and is ",
+         "refused above ", .MAX_CONTINUATION, ". The large-variance series has ",
+         "no meaning at so small a v.", call. = FALSE)
+  }
   if (eta < 0) return(1 - phi_large_v_global(-eta, v, order))
   n <- floor(eta / v)
   r <- eta - n * v
@@ -629,9 +793,14 @@ phi_large_v_global <- function(eta, v, order = 1) {
 ##   sech: S, S - 2S^3, S - 20S^3 + 24S^5, S - 182S^3 + 840S^5 - 720S^7
 ##   sec : C, 2C^3 - C, 24C^5 - 20C^3 + C, 720C^7 - 840C^5 + 182C^3 - C
 .small_terms <- function(eta, v) {
-  C <- 1 / cosh((eta - v / 2) / 2)
-  g <- c(C, (C - 2 * C^3) / 4, (C - 20 * C^3 + 24 * C^5) / 16,
-         (C - 182 * C^3 + 840 * C^5 - 720 * C^7) / 64)
+  ## The common factor S = sech is left out. It cancels in the ratio, and it
+  ## underflows to zero once |eta - v/2| passes about 1490, which made every
+  ## term zero and the ratio undefined. S^2 is formed from exp(-|beta|/2),
+  ## which cannot overflow.
+  half <- abs(eta - v / 2) / 2
+  S2 <- (2 * exp(-half) / (1 + exp(-2 * half)))^2
+  g <- c(1, (1 - 2 * S2) / 4, (1 - 20 * S2 + 24 * S2^2) / 16,
+         (1 - 182 * S2 + 840 * S2^2 - 720 * S2^3) / 64)
   k <- 0:3
   (v / 2)^k / factorial(k) * g
 }
@@ -675,6 +844,13 @@ phi_large_v_global <- function(eta, v, order = 1) {
 #' there is nothing to reject in favour of, so the smaller-ratio branch is
 #' returned and the value it returned is warned on.
 #'
+#' At \eqn{v = 0} the integral is the logistic function, and the function
+#' returns the exact value \eqn{\Lambda(-\eta)}, with the attribute `branch`
+#' set to `"small"`, whatever `method` says. Where the continuation of the
+#' large-variance series would take more than \eqn{10^4} steps (see
+#' [phi_large_v_global]), the adaptive selection returns the small-variance
+#' branch.
+#'
 #' @section Regime of validity:
 #' Selection cannot manufacture accuracy that neither series has. The small-v
 #' series expands in \eqn{v/2} and the large-v series in \eqn{2\pi^2/v}, so on
@@ -716,12 +892,14 @@ phi_large_v_global <- function(eta, v, order = 1) {
 #' can add. For a value carrying a bound rather than a heuristic,
 #' use [logistic_normal_integral].
 #'
-#' @param eta Mean of the Gaussian predictor (scalar).
-#' @param v Variance of the Gaussian predictor (scalar).
+#' @param eta Mean of the Gaussian predictor (scalar), finite.
+#' @param v Variance of the Gaussian predictor (scalar), finite and
+#'   nonnegative. Any other `eta` or `v` stops with an error.
 #' @param order Number of correction terms (0, 1, or 2)
 #' @param method `"adaptive"` (default) selects per argument, `"small"` and
 #'   `"large"` force a branch.
-#' @param warn Logical. Warn when the first-omitted-term diagnostic of the
+#' @param warn `TRUE` or `FALSE`, and anything else stops with an error. Warn
+#'   when the first-omitted-term diagnostic of the
 #'   selected branch is large at this \eqn{(\eta, v)}, on a branch forced through
 #'   `method` as well as on the adaptively selected one, and on either path also
 #'   when the value returned falls outside \eqn{[0, 1]}. The diagnostic is a
@@ -742,6 +920,19 @@ phi_analytic <- function(eta, v, order = 1,
   .assert_scalar_eta_v(eta, v, "phi_analytic")
   .assert_order(order, "phi_analytic")
   method <- match.arg(method)
+  if (!isTRUE(warn) && !isFALSE(warn)) {
+    stop("warn must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (!is.numeric(eta) || !is.numeric(v) || !is.finite(eta) || !is.finite(v) ||
+      v < 0) {
+    stop("phi_analytic needs a finite eta and a finite nonnegative v.",
+         call. = FALSE)
+  }
+  ## At v = 0 the integral is the logistic function, and neither series is
+  ## needed. The large-variance series has no meaning there.
+  if (v == 0) {
+    return(structure(stats::plogis(-eta), branch = "small"))
+  }
 
   ## A forced branch runs the same warn logic as the adaptive path. The branch
   ## the caller names is the branch returned, so its own first-omitted-term
@@ -776,10 +967,13 @@ phi_analytic <- function(eta, v, order = 1,
     return(structure(value, branch = method))
   }
 
+  ## Where the continuation would be refused, the large branch is not a
+  ## candidate, and its ratio is infinite.
+  continued <- abs(eta) / v <= .MAX_CONTINUATION
   small <- phi_small_v(eta, v, order)
-  large <- phi_large_v_global(eta, v, order)
+  large <- if (continued) phi_large_v_global(eta, v, order) else NaN
   r_small <- .trunc_ratio(.small_terms(eta, v), order)
-  r_large <- .large_ratio(eta, v, order)
+  r_large <- if (continued) .large_ratio(eta, v, order) else Inf
 
   ok <- function(x) is.finite(x) && x >= 0 && x <= 1
   pick <- if (ok(small) && !ok(large)) "small"
