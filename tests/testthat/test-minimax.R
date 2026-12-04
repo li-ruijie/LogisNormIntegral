@@ -35,10 +35,12 @@ test_that("the stored bounds are the decimals of inst/certs/deltas.csv rounded u
     skip_if(deltas_csv == "", "inst/certs is not installed")
     audited <- read.csv(deltas_csv, colClasses = "character")
     expect_identical(as.integer(audited[["K"]]), positive_K)
-    # as.numeric() of a long decimal can be one unit in the last place off, so the comparison
-    # allows two.
+    # as.numeric() does not round a long decimal correctly. Where long double is wider than
+    # double it is one unit in the last place off at most. Where it is not, as on ARM64, each
+    # of the 100 digits read adds a rounding, up to about 90 units in all. The comparison allows
+    # 2^-44, about 500 units, which still fixes the first thirteen digits of every bound.
     ratio <- unname(minimax_delta) / as.numeric(audited[["Delta"]])
-    expect_true(all(abs(ratio - 1) <= 2^-51))
+    expect_true(all(abs(ratio - 1) <= 2^-44))
 })
 
 test_that("mixture stays within its certified sup-norm bound on a grid", {

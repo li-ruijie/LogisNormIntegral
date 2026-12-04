@@ -110,3 +110,66 @@ reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
 is proved for that value.
 }
 
+\section{Choosing the order and the method}{
+
+Two arguments trade speed against accuracy. They are the order \code{K} and, in
+\code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}}, the \code{method}.
+
+\strong{The method decides what is known about the last digits.}
+\code{method = "double-double"}, the default, is the evaluation of the previous
+section. Its result carries the proved bound
+\code{minimax_error(K, rounding = TRUE)}. \code{method = "direct"} forms the sum of
+\code{w * pnorm()} in double precision. No rounding bound is proved for it, since
+none is documented for \code{pnorm()}, and \code{minimax_error(K, rounding = TRUE)}
+does not apply to it. Measured against 256-bit values at 24,000 arguments,
+the direct sum was up to \eqn{2.7 \times 10^{-16}} from the integral at
+orders 19 to 30, five times the rounding that no double can avoid.
+
+\strong{The order decides the error of the mixture itself}, the bound
+\eqn{\Delta_K^\star} of the table above, and the cost of either method is
+proportional to K. Raising the order helps only until \eqn{\Delta_K^\star}
+falls below the rounding of the method. For the default that is K = 20,
+and from K = 24 on a higher order changes the total bound by less than one
+part in a thousand. For the direct sum it is K = 19, beyond which its
+rounding hides any gain.
+
+\tabular{lll}{
+\strong{Requirement} \tab \strong{Choice} \tab \strong{Error of the returned double} \cr
+A bound that can be quoted, at the limit of double precision \tab
+default method, K = 24 \tab at most \eqn{5.73 \times 10^{-17}}, proved \cr
+The same, at the lowest cost \tab default method, K = 20 \tab
+at most \eqn{7.08 \times 10^{-17}}, proved \cr
+The last digits are immaterial \tab \code{"direct"}, K = 19 \tab
+about \eqn{3 \times 10^{-16}}, measured \cr
+Statistical work to ten digits \tab either method, K = 11 \tab
+at most \eqn{1.26 \times 10^{-11}}, where rounding is negligible \cr
+Statistical work to eight digits \tab either method, K = 8 \tab
+at most \eqn{2.11 \times 10^{-9}}, where rounding is negligible
+}
+
+Use the default method for reference values, for checking other software,
+for any result whose error bound will be stated, and whenever two results
+are subtracted or compared near \eqn{10^{-16}}. Use \code{"direct"} where an
+error of a few units in the sixteenth decimal place does not matter, as
+inside a simulation or a sampling loop whose own error is larger by many
+orders of magnitude, or where the default runs slowly on the platform at
+hand (see below). At orders up to about 16, \eqn{\Delta_K^\star} exceeds
+the rounding of either method by a factor of ten or more, so the two
+methods give the same result for every practical purpose and the choice
+can be made on speed alone.
+
+\strong{Speed.} The default runs in compiled code. On an x86-64 Linux machine it
+took 1.3 to 1.5 times as long as \code{"direct"} on long vectors, about 0.8
+microseconds per argument at K = 24. On a Windows machine it took less
+time than \code{"direct"}, since \code{pnorm()} is slower there. The ratio therefore
+depends on the platform, and where speed matters both should be timed with
+\code{system.time()} on the arguments at hand. If a startup message reports
+that the compiled code did not pass its check, the default runs in R,
+about ten times slower than \code{"direct"}, with its bound unchanged, and
+\code{"direct"} is then the fast choice. Each call also carries a fixed cost,
+from ten microseconds upward according to the platform and the method, which
+is many times the cost of one argument, so pass vectors of arguments rather
+than calling in a loop. The time per argument falls in proportion to K, so
+K = 11 costs under half of K = 24.
+}
+

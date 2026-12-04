@@ -31,7 +31,9 @@ double-double arithmetic, with the proved rounding bound described above.
 \eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
 against 256-bit values at 24,000 arguments, it was up to
 \eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
-\code{minimax_error(K, rounding = TRUE)} does not apply to it.}
+\code{minimax_error(K, rounding = TRUE)} does not apply to it. The section on
+choosing the order and the method in \link{logistic_normal} says when each
+is the better choice.}
 }
 \value{
 The approximated integral, vectorised over (eta, v).
