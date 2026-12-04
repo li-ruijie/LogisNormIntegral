@@ -121,9 +121,11 @@ section. Its result carries the proved bound
 \code{minimax_error(K, rounding = TRUE)}. \code{method = "direct"} forms the sum of
 \code{w * pnorm()} in double precision. No rounding bound is proved for it, since
 none is documented for \code{pnorm()}, and \code{minimax_error(K, rounding = TRUE)}
-does not apply to it. Measured against 256-bit values at 24,000 arguments,
-the direct sum was up to \eqn{2.7 \times 10^{-16}} from the integral at
-orders 19 to 30, five times the rounding that no double can avoid.
+does not apply to it. Measured against 256-bit values at 1.75 million
+arguments, the direct sum was up to \eqn{2.93 \times 10^{-16}} from the
+integral at orders 20 to 30, five times the rounding that no double can
+avoid, and more than \eqn{10^{-16}} from it at about one argument in a
+hundred.
 
 \strong{The order decides the error of the mixture itself}, the bound
 \eqn{\Delta_K^\star} of the table above, and the cost of either method is

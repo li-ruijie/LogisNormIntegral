@@ -110,9 +110,11 @@
 #' `minimax_error(K, rounding = TRUE)`. `method = "direct"` forms the sum of
 #' `w * pnorm()` in double precision. No rounding bound is proved for it, since
 #' none is documented for `pnorm()`, and `minimax_error(K, rounding = TRUE)`
-#' does not apply to it. Measured against 256-bit values at 24,000 arguments,
-#' the direct sum was up to \eqn{2.7 \times 10^{-16}} from the integral at
-#' orders 19 to 30, five times the rounding that no double can avoid.
+#' does not apply to it. Measured against 256-bit values at 1.75 million
+#' arguments, the direct sum was up to \eqn{2.93 \times 10^{-16}} from the
+#' integral at orders 20 to 30, five times the rounding that no double can
+#' avoid, and more than \eqn{10^{-16}} from it at about one argument in a
+#' hundred.
 #'
 #' **The order decides the error of the mixture itself**, the bound
 #' \eqn{\Delta_K^\star} of the table above, and the cost of either method is
@@ -212,8 +214,8 @@ NULL
 #'   double-double arithmetic, with the proved rounding bound described above.
 #'   `"direct"` forms the sum of `w * pnorm()` in double precision at
 #'   \eqn{-|z|} and reflects it. It carries no proved rounding bound. Measured
-#'   against 256-bit values at 24,000 arguments, it was up to
-#'   \eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
+#'   against 256-bit values at 1.75 million arguments, it was up to
+#'   \eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
 #'   `minimax_error(K, rounding = TRUE)` does not apply to it. The section on
 #'   choosing the order and the method in [logistic_normal] says when each
 #'   is the better choice.
@@ -284,8 +286,8 @@ phi_minimax_mixture <- function(z, K = 24L, method = c("double-double", "direct"
 #'   double-double arithmetic, with the proved rounding bound described above.
 #'   `"direct"` forms the sum of `w * pnorm()` in double precision at
 #'   \eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
-#'   against 256-bit values at 24,000 arguments, it was up to
-#'   \eqn{2.7 \times 10^{-16}} from the integral at orders 19 to 30, and
+#'   against 256-bit values at 1.75 million arguments, it was up to
+#'   \eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
 #'   `minimax_error(K, rounding = TRUE)` does not apply to it. The section on
 #'   choosing the order and the method in [logistic_normal] says when each
 #'   is the better choice.
