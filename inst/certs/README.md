@@ -11,18 +11,26 @@ with absolute error bounded uniformly by $\Delta_K^\star$ on $\mathbb{R}$.
 
 ## Files
 
-| File                              | $K$ | Cert form           | $\Delta_K^\star$        |
-|-----------------------------------|-----|---------------------|-------------------------|
-| `minimax_k01.csv` ... `k08.csv`   | 1–8 | STRICT              | M&S Table 18.4.1        |
-| `minimax_k09.csv`                 | 9   | STRICT              | $3.66 \times 10^{-10}$   |
-| `minimax_k10.csv`                 | 10  | STRICT              | $6.65 \times 10^{-11}$   |
-| `minimax_k11.csv`                 | 11  | STRICT              | $1.258 \times 10^{-11}$  |
-| `minimax_k14_BA_cert.csv`         | 14  | BA-$(K{+}1)$        | $7.233 \times 10^{-12}$  |
-| `minimax_k15_BA_cert.csv`         | 15  | BA-$(K{+}1)$        | $7.211 \times 10^{-12}$  |
-| `minimax_k16_BA_cert.csv`         | 16  | BA-$(K{+}1)$        | $4.066 \times 10^{-12}$  |
-| `minimax_k17_BA_cert.csv`         | 17  | BA-$K$              | $2.544 \times 10^{-12}$  |
-| `minimax_k22_signed_BA_cert.csv`  | 22  | signed BA-$(K{+}1)$ | $3.605 \times 10^{-15}$  |
-| `deltas.csv`                      | all | n/a                 | the audited bounds themselves |
+| File                              | $K$   | Cert form | $\Delta_K^\star \le$          |
+|-----------------------------------|-------|-----------|-------------------------------|
+| `minimax_k01.csv` ... `k08.csv`   | 1–8   | STRICT    | M&S Table 18.4.1              |
+| `minimax_k09.csv`                 | 9     | STRICT    | $3.657 \times 10^{-10}$       |
+| `minimax_k10.csv`                 | 10    | STRICT    | $6.647 \times 10^{-11}$       |
+| `minimax_k11.csv`                 | 11    | STRICT    | $1.259 \times 10^{-11}$       |
+| `minimax_k12.csv`                 | 12    | STRICT    | $2.469 \times 10^{-12}$       |
+| `minimax_k17.csv`                 | 17    | STRICT    | $1.085 \times 10^{-15}$       |
+| `minimax_k22.csv`                 | 22    | STRICT    | $7.819 \times 10^{-19}$       |
+| `minimax_k24.csv`                 | 24    | STRICT    | $4.795 \times 10^{-20}$       |
+| `minimax_k30.csv`                 | 30    | STRICT    | $1.450 \times 10^{-23}$       |
+| `minimax_k13.csv` ... `k29.csv`   | 13–29 | STRICT    | see `deltas.csv`              |
+| `deltas.csv`                      | all   | n/a       | the audited bounds themselves |
+| `dd_constants.csv`                | all   | n/a       | n/a (double-double constants) |
+| `phi_table.csv`                   | n/a   | n/a       | n/a (table of $\Phi$)         |
+
+The bounds shown are rounded up at the fourth significant figure. Every order from
+1 to 30 is present, and every one is a strict certificate. The last two files hold
+the data that the package's evaluation reads, described under "Double-double
+constants and the table of the normal distribution function" below.
 
 ## Column format
 
@@ -35,13 +43,9 @@ i,weight,scale
 K,<w_K>,<s_K>
 ```
 
-For $K = 1, \dots, 11$ and for the relaxed $K = 14, \dots, 17$ certificates the
-weights sum to 1 and are all positive, and the scales are positive and
-distinct. For the signed $K = 22$ frontier the weights still sum to 1 but
-include one negative atom ($\sum_i |w_i| \approx 1.024$). The decimal weights
-as stored sum to 1 up to a defect $d = 1 - \sum_i w_i$ that is at most
-$6.2 \times 10^{-40}$ in magnitude (at $K = 22$, and below $10^{-60}$
-elsewhere).
+For every $K = 1, \dots, 30$ the weights sum to 1 and are all positive, and the
+scales are positive and distinct. The decimal weights as stored sum to 1 up to a
+defect $d = 1 - \sum_i w_i$ that is at most $1.2 \times 10^{-100}$ in magnitude.
 
 `deltas.csv` carries the audited error bounds at their certified precision, one
 row per $K$, with the schema
@@ -50,100 +54,158 @@ row per $K$, with the schema
 K,Delta,digits,cert_form,source
 ```
 
-in which `digits` is the number of significant digits recorded. Each `Delta` is
+in which `digits` is the number of significant digits recorded and `cert_form` is
+`STRICT` on every row. Each `Delta` is
 the supremum over the real line of the shipped mixture's absolute error for the
 exact decimal constants in the paired CSV, verified at `mp.dps = 140` (Python
 mpmath) by dense critical-point search with bisection refinement, and rounded
 up at the last stored digit, so every stored value is a true upper bound for
-its shipped mixture. The error satisfies $e(-z) = d - e(z)$, so the search runs
+its shipped mixture. The same search confirms, at every order, exactly $2K$
+critical points with strictly alternating signs. The error satisfies
+$e(-z) = d - e(z)$, so the search runs
 on the positive half-line and the supremum takes the larger of $|e(z_j)|$ and
 $|d - e(z_j)|$ over the critical points $z_j$. It is the
 full-precision counterpart of `minimax_error(K)`, which returns the same value
-rounded to a double. Every row satisfies `as.numeric(Delta) == minimax_error(K)`
-exactly, so the shipped double is the correctly rounded double of the audited
-constant.
+rounded upward, to the smallest double not below it, so that the shipped double is
+itself an upper bound. The rounding is made from 512-bit MPFR values (R package
+Rmpfr) when the data are built, since `as.numeric()` in R does not round a string
+of 100 digits correctly, and `as.numeric(Delta)` can therefore differ from
+`minimax_error(K)` by up to two units in the last place. The bounds decrease strictly in $K$.
 
-The mixture constants are stored at the audited precision: 100 digits for
-$K = 1, \dots, 11$ (Newton equioscillation solves at `mp.dps = 115` with
-residuals $\le 5 \times 10^{-96}$, the largest being $4.3 \times 10^{-96}$
-at $K = 4$, with $5.6 \times 10^{-98}$ at $K = 11$ and the other nine below
-$10^{-106}$), and about 40 digits for the signed $K = 22$ certificate
-(`mp.dps = 100` audit in Python mpmath). The $K = 14, \dots, 17$ certificates
-store the scales at 15 significant digits (the double-precision search
-outputs, which are the exact defining values of the certified mixtures)
-and the weights at about 60 digits from the `mp.dps = 100` audit.
+Each `Delta` bounds the error of the decimal mixture in exact arithmetic. The
+double that the package's evaluation returns carries a proved rounding error of at
+most $2^{-54} + 1.74 \times 10^{-18}$ in addition, and
+`minimax_error(K, rounding = TRUE)` returns the sum of the two.
 
-## The signed K = 22 frontier
+The mixture constants are stored at the audited precision of 100 significant
+digits. At every order they come from Newton equioscillation solves at
+`mp.dps = 160`, with residuals at most $4.2 \times 10^{-154}$ for
+$K = 1, \dots, 11$ and $4.7 \times 10^{-161}$ for $K = 12, \dots, 30$. For
+$K = 12, \dots, 30$ every stored weight and scale equals the exchange solution
+of the solver, which is known to more than 150 digits, rounded to 100 digits.
 
-`minimax_k22_signed_BA_cert.csv` is the best certified bound,
-$\Delta = 3.604 \times 10^{-15}$ (audited at `mp.dps = 100`), in the signed
-class. It is a self-contained 22-atom mixture, the intermediate orders
-$K = 12, \dots, 21$ not being required to reach it. The bound sits within a
-factor of about thirty-three of the IEEE double-precision unit roundoff $2^{-53}$,
-and about eight times above the fp64 evaluation noise measured below for
-$\sum_i |w_i| \approx 1.024$.
+The files of orders 4 and 11 distributed before version 0.3.0 came from solves
+at `mp.dps = 115` that stopped one Newton step early, with residuals of
+$4.3 \times 10^{-96}$ and $5.6 \times 10^{-98}$, and their last 8 and 11 digits
+were wrong. The other files of orders 1 to 10 are unchanged, and no stored
+double changes with the correction.
 
 ## Provenance
 
 - K = 1..8: Monahan & Stefanski 1992, *Normal Scale Mixture
   Approximations to F*(x) and Computation of the Logistic-Normal Integral*,
   Table 18.4.1. Reproduced for this package by 100-digit Newton
-  equioscillation solves (`mp.dps = 115`).
+  equioscillation solves (`mp.dps = 160`).
 - K = 9: seeded by CMA-ES with global escape, a Remez warm-start, and a
   256-bit MPFR Newton polish. Shipped constants from the 100-digit Newton
-  equioscillation re-solve (`mp.dps = 115`), which gives
+  equioscillation re-solve (`mp.dps = 160`), which gives
   $\Delta = 3.6564505831665499 \times 10^{-10}$.
 - K = 10: seeded by perturbed-reference iterated Remez and a 256-bit MPFR
   Newton polish. Shipped constants from the same 100-digit Newton
-  equioscillation re-solve (`mp.dps = 115`).
+  equioscillation re-solve (`mp.dps = 160`).
 - K = 11: seeded by Sturm-seeded CMA-ES + chain Levenberg-Marquardt +
   sequential 200k LM at `mp.dps = 100` (Python mpmath). Shipped constants
-  from the same 100-digit Newton equioscillation re-solve (`mp.dps = 115`),
+  from the same 100-digit Newton equioscillation re-solve (`mp.dps = 160`),
   whose 22 extrema agree in magnitude to a relative spread of
-  $8.6 \times 10^{-87}$.
-- K = 14: the 14-scale subselection of the K = 15 witness, weights
-  reoptimised by constrained Remez and audited at `mp.dps = 100`
-  (21 dominant extrema, strictly alternating).
-- K = 15: 141-seed multistart re-run of the final solver with
-  constrained-Remez weight reoptimisation, audited at `mp.dps = 100`
-  (20 dominant extrema).
-- K = 16, 17: scale configurations from the double-precision
-  linear-programming grid pipeline (the `LP_SCALE` label in the `source`
-  column of `deltas.csv`), weights audited at `mp.dps = 100`.
-- K = 22: alternation-aware signed-class CMA-ES, audited
-  at `mp.dps = 100` (30 strictly-alternating dominant extrema).
+  $2.1 \times 10^{-89}$.
+- K = 12..30: each order extrapolated from the three orders below it and
+  solved by Remez exchange with an exact-Jacobian Newton step at 160 to 340
+  working digits (Python mpmath), the solve repeated at 60 further digits as a
+  check. Shipped constants from the same 100-digit Newton equioscillation
+  solve as K = 1..11 (`mp.dps = 160`), seeded with the exchange solution, which
+  finds its $2K$ extrema from its own grid scan. An independent critical-point
+  search at `mp.dps = 100` finds exactly $2K$ extrema at the supremum, strictly
+  alternating, at every order.
 
 ## Verification
 
 The shipped data is built by `data-raw/minimax_constants.R` in the source
-repository. To verify the cert mixture matches the certified $\Delta_K^\star$
-to within double-precision noise:
+repository. The Python scripts that computed these constants and that recompute
+every bound of `deltas.csv` in multiple precision are in `inst/solver/`, whose
+`README.md` gives the commands. To compare the shipped mixture with the logistic
+function on a grid:
 
 ```r
 library(LogisNormIntegral)
-z <- seq(-30, 30, length.out = 60001)
-pad <- 1e-14                      # absolute, see the note below
-for (K in c(1:11, 14, 15, 16, 17, 22)) {
-  err <- max(abs(plogis(z) - phi_minimax_mixture(z, K = K)))
-  cat(sprintf("K = %2d: empirical max-|err| = %.3e,  certified Delta = %.3e   %s\n",
-              K, err, minimax_error(K),
-              if (err <= minimax_error(K) + pad) "within" else "exceeds"))
+z <- seq(-60, 60, length.out = 120001)
+u <- 2^-53
+report <- function(K) {
+    allowed <- minimax_error(K, rounding = TRUE) + 2 * u   # 2 u for plogis(), see below
+    err <- max(abs(plogis(z) - phi_minimax_mixture(z, K = K)))
+    sprintf("K = %2d: grid max-|err| = %.3e,  certified Delta = %.3e,  allowed = %.3e   %s",
+            K, err, minimax_error(K), allowed, if (err <= allowed) "within" else "exceeds")
 }
+cat(unlist(Map(report, 1:30)), sep = "\n")
 ```
 
-The pad is absolute rather than relative because the effect it absorbs is.
-Evaluating the mixture in double precision costs approximately
-$\varepsilon \sum_i |w_i|$ per term, which does not shrink with
-$\Delta_K^\star$, so a relative pad would fall below the noise at the
-small-$\Delta$ end. On the 60001-point grid of the snippet above that noise has
-been measured at up to $4.5 \times 10^{-16}$. The package test suite asserts
-the same comparison with the same pad for the positive-class certificates
-($K \le 11$ and $14$ to $17$, on its coarser test grid), and asserts the
-$K = 22$ evaluation against a permissive $10^{-13}$ threshold rather than against
-the mathematical bound.
+Here $u = 2^{-53}$ is the unit roundoff. `minimax_error(K, rounding = TRUE)` is
+the proved bound on the distance from the double that `phi_minimax_mixture()`
+returns to $\Lambda(z)$, namely $2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star$,
+so the mixture side of the comparison needs no further allowance. The other side
+is `plogis()`, whose result carries a rounding error of its own, for which R
+documents no bound. Even a correctly rounded logistic function would be off by up
+to $u/2$ on $[1/2, 1)$, where doubles are $u$ apart. The allowance of $2u$ for
+`plogis()` therefore rests on measurement and has no proof. On the grid of the
+snippet the grid maximum exceeded `minimax_error(K, rounding = TRUE)` by at most
+$1.46u$, and $\Delta_K^\star$ alone by at most $1.98u$, over all 30 orders. The
+package test suite makes the same comparison, with the same allowance, at every
+order on a grid of step 0.01.
 
-Only $K = 22$ shows the noise at the level of its own bound. There the certified
-bound $3.604 \times 10^{-15}$ is only about eight times that noise, so the grid
-maximum lands a few times $10^{-16}$ above it (about $4.0 \times 10^{-15}$) while
-the exact mathematical error remains below the bound. Every $K \le 11$ row agrees
-with its certified constant to the printed precision.
+From $K = 20$ on $\Delta_K^\star$ lies below the rounding term, so at those orders
+the grid maximum is set by the roundings of the two doubles compared (it is
+$u \approx 1.11 \times 10^{-16}$ at every order from 22 on), while the error of the
+stored decimal mixture in exact arithmetic remains below $\Delta_K^\star$. Versions
+before 0.3.0 summed the products $w_i \Phi(s_i z)$ in double precision with
+`pnorm()`, for which no rounding bound could be proved, and their comparison
+needed an allowance of $(K + 3)u$.
+
+## Double-double constants and the table of the normal distribution function
+
+`logistic_normal_integral()` and `phi_minimax_mixture()` evaluate the mixture in
+double-double arithmetic, in which a pair of doubles $(hi, lo)$ represents the
+real number $hi + lo$. They read two tables, stored in the package as internal
+data and copied here as text, bit for bit.
+
+- `dd_constants.csv` has one row for each order $K$ and index $i$ (465 rows),
+  with the columns `K`, `i`, `weight_hi`, `weight_lo`, `scale_hi`, `scale_lo`,
+  `square_hi`, and `square_lo`. They hold the pairs of the weight $w_i$, the
+  scale $s_i$, and the square $s_i^2$ of the 100-digit decimals of
+  `minimax_kNN.csv`. In each pair $hi$ is the decimal rounded to the nearest
+  double and $lo$ is the remainder rounded to the nearest double. The column
+  `weight_hi` equals `minimax_weights(K)` and `scale_hi` equals
+  `minimax_scales(K)`.
+- `phi_table.csv` has one row for each $k = 0, \dots, 576$, with the columns `k`,
+  `cdf_hi`, `cdf_lo`, and `density`. With $x = -k/64$, the pair `cdf_hi`,
+  `cdf_lo` represents $\Phi(x)$ and `density` is $\phi(x)$ rounded to the nearest
+  double, so the table covers $[-9, 0]$ at the multiples of $1/64$.
+
+Every double is written as a C99 hexadecimal floating constant, such as
+`0x1.2cde1e711f297p-1`, which gives the significand in hexadecimal and the power
+of two in decimal and is therefore exact. `as.numeric()` in R reads such a string
+back bit for bit, so the columns should be read as text:
+
+```r
+library(LogisNormIntegral)
+certs <- system.file("certs", package = "LogisNormIntegral")
+pairs <- read.csv(file.path(certs, "dd_constants.csv"), colClasses = "character")
+rows <- pairs[["K"]] == "24"
+identical(as.numeric(pairs[["weight_hi"]][rows]), minimax_weights(24))   # TRUE
+table <- read.csv(file.path(certs, "phi_table.csv"), colClasses = "character")
+as.numeric(table[["cdf_hi"]][1:3])                     # Phi(0), Phi(-1/64), Phi(-2/64)
+```
+
+Both tables are computed from 512-bit MPFR values in R (package Rmpfr) by
+`data-raw/mixture_dd.R` in the source repository. The same script stores 660
+reference values of the mixture as internal data, which the package compares with
+its compiled evaluation each time it is loaded. The proof of the rounding bound
+of the evaluation rests on five properties of these numbers. Each pair is within a
+relative $2^{-105}$ of the number it represents, with $|lo| \le 2^{-53} hi$, and
+each `density` is within a relative $2^{-53}$ of $\phi(x)$. The cap $1.2 \times
+10^{-19}$ that the evaluation places on $\Phi$ below the table exceeds
+$\Phi(-9)$. $|He_9(t)| \phi(t) \le 262$ on $[-9.02, 0.02]$, with $He_9$ the
+Hermite polynomial of degree 9, which bounds the remainder of the Taylor series.
+Each tabulated value of $\Phi$ dominates the increment added to it.
+`inst/solver/verify_dd_tables.py` proves the five in exact rational and Arb ball
+arithmetic (python-flint), together with the numerical constants that the proof
+uses, and a package test asserts that the internal data equal the text copies
+bit for bit.

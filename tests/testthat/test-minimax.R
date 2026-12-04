@@ -1,17 +1,22 @@
 # Certified minimax mixture: structure, the uniform sup-norm bound, the
-# v = 0 reduction, and the default K = 22 signed frontier.
+# v = 0 reduction, the default order 24, and the accepted orders 1 to 30.
 
-positive_K <- c(1:11, 14L, 15L, 16L, 17L)   # positive-class certs (all weights > 0)
-z_grid <- seq(-8, 8, by = 0.25)
+positive_K <- 1:30   # every shipped order is a strict certificate (all weights > 0)
+# Both half-lines, out to z = 60, beyond the last extremum of every order (about
+# 46 at K = 30).
+z_grid <- seq(-60, 60, by = 0.01)
 
-test_that("positive-class certs are well-formed", {
+test_that("every order is a well-formed positive certificate", {
+    expect_identical(names(minimax_constants), paste0("K", positive_K))
     invisible(Map(
         function(K) {
+            expect_identical(names(minimax_constants[[paste0("K", K)]]),
+                             c("K", "weights", "scales"))
             w <- minimax_weights(K)
             s <- minimax_scales(K)
             expect_length(w, K)
             expect_length(s, K)
-            expect_equal(sum(w), 1, tolerance = 1e-9)
+            expect_equal(sum(w), 1, tolerance = 1e-12)
             expect_true(all(w > 0))
             expect_true(all(s > 0))
             expect_equal(length(unique(s)), K)
@@ -20,16 +25,35 @@ test_that("positive-class certs are well-formed", {
     ))
 })
 
+test_that("the stored bounds decrease strictly in K", {
+    expect_identical(names(minimax_delta), paste0("K", positive_K))
+    expect_true(all(diff(minimax_delta) < 0))
+})
+
+test_that("the stored bounds are the decimals of inst/certs/deltas.csv rounded up to doubles", {
+    deltas_csv <- system.file("certs", "deltas.csv", package = "LogisNormIntegral")
+    skip_if(deltas_csv == "", "inst/certs is not installed")
+    audited <- read.csv(deltas_csv, colClasses = "character")
+    expect_identical(as.integer(audited[["K"]]), positive_K)
+    # as.numeric() does not round a long decimal correctly. Where long double is wider than
+    # double it is one unit in the last place off at most. Where it is not, as on ARM64, each
+    # of the 100 digits read adds a rounding, up to about 90 units in all. The comparison allows
+    # 2^-44, about 500 units, which still fixes the first thirteen digits of every bound.
+    ratio <- unname(minimax_delta) / as.numeric(audited[["Delta"]])
+    expect_true(all(abs(ratio - 1) <= 2^-44))
+})
+
 test_that("mixture stays within its certified sup-norm bound on a grid", {
-    # Grid maximum can only under-estimate the continuous sup, which is the
-    # certified minimax, so |mixture - Lambda| must not exceed Delta_K. The pad
-    # absorbs double-precision evaluation noise, measured at up to 4.5e-16 on a
-    # 60001-point grid, and is absolute because that noise is. A relative pad
-    # would shrink with Delta_K and fall below the noise at the small-Delta end.
+    # Grid maximum can only under-estimate the continuous sup, which the certified
+    # bound covers, so |mixture - Lambda| must not exceed Delta_K beyond the
+    # rounding of the two doubles compared. The pad (K + 3) u, with u = 2^-53, dates
+    # from the double-precision sum of versions up to 0.2.11 and is kept as a loose
+    # check. The sharp one, with the proved bound of the returned double and 2 u for
+    # plogis(), is in test-rounding.R.
     invisible(Map(
         function(K) {
             err <- max(abs(phi_minimax_mixture(z_grid, K) - plogis(z_grid)))
-            expect_lte(err, minimax_error(K) + 1e-14)
+            expect_lte(err, minimax_error(K) + (K + 3) * 2^-53)
         },
         positive_K
     ))
@@ -40,17 +64,20 @@ test_that("logistic_normal_integral at v = 0 reduces to the mixture CDF", {
     invisible(Map(
         function(K) expect_equal(logistic_normal_integral(eta, 0, K),
                                  phi_minimax_mixture(eta, K)),
-        c(1L, 8L, 11L, 22L)
+        c(1L, 8L, 11L, 22L, 24L, 30L)
     ))
 })
 
-test_that("K = 22 signed frontier is usable and below 1e-13", {
-    expect_true(minimax_constants[["K22"]][["signed"]])
-    expect_equal(sum(minimax_weights(22)), 1, tolerance = 1e-9)
-    err <- max(abs(phi_minimax_mixture(z_grid, 22) - plogis(z_grid)))
-    # The threshold is permissive. The grid maximum is about 4e-15, the 3.6e-15
-    # mathematical bound plus fp64 evaluation noise.
-    expect_lte(err, 1e-13)
+test_that("the default order is 24", {
+    defaults <- Map(
+        function(f) formals(f)[["K"]],
+        list(phi_minimax_mixture, logistic_normal_integral, minimax_error,
+             minimax_relative_error, minimax_weights, minimax_scales)
+    )
+    invisible(Map(function(k) expect_identical(k, 24L), defaults))
+    expect_identical(logistic_normal_integral(c(-1, 0.3), 2),
+                     logistic_normal_integral(c(-1, 0.3), 2, K = 24L))
+    expect_identical(minimax_error(), minimax_error(24L))
 })
 
 test_that("certified error constants match the proved values", {
@@ -58,9 +85,50 @@ test_that("certified error constants match the proved values", {
     expect_equal(minimax_error(8), 2.1086e-9, tolerance = 1e-4)
 })
 
-test_that("invalid K is rejected", {
-    expect_error(minimax_weights(12))
-    expect_error(phi_minimax_mixture(0, K = 0))
+test_that("orders below 1 and missing orders are rejected", {
+    invisible(Map(
+        function(K) {
+            expect_error(phi_minimax_mixture(0, K = K), "K must be")
+            expect_error(logistic_normal_integral(0, 1, K = K), "K must be")
+            expect_error(minimax_error(K), "K must be")
+            expect_error(minimax_relative_error(1, K = K), "K must be")
+            expect_error(minimax_weights(K), "K must be")
+            expect_error(minimax_scales(K), "K must be")
+        },
+        list(0L, -1L, NA_integer_)
+    ))
+})
+
+test_that("an order that is not a single finite whole number is rejected", {
+    # as.integer() used to truncate K = 2.5 to 2 and accept "2" as 2, silently.
+    invisible(Map(
+        function(K) {
+            msg <- "K must be a single whole number of at least 1"
+            expect_error(phi_minimax_mixture(0, K = K), msg)
+            expect_error(logistic_normal_integral(0, 1, K = K), msg)
+            expect_error(minimax_error(K), msg)
+            expect_error(minimax_relative_error(1, K = K), msg)
+            expect_error(minimax_weights(K), msg)
+            expect_error(minimax_scales(K), msg)
+        },
+        list(2.5, 30.5, NA, NA_real_, NaN, NULL, c(2, 3), "2", Inf, -Inf, TRUE)
+    ))
+})
+
+test_that("a whole-number order of either type is accepted", {
+    invisible(Map(
+        function(K) {
+            expect_identical(minimax_weights(K), minimax_weights(2L))
+            expect_identical(minimax_scales(K), minimax_scales(2L))
+            expect_identical(minimax_error(K), minimax_error(2L))
+            expect_identical(phi_minimax_mixture(0.7, K = K), phi_minimax_mixture(0.7, K = 2L))
+            expect_identical(logistic_normal_integral(0.7, 2, K = K),
+                             logistic_normal_integral(0.7, 2, K = 2L))
+            expect_identical(minimax_relative_error(1, K = K),
+                             minimax_relative_error(1, K = 2L))
+        },
+        list(2, 2.0, 2L)
+    ))
 })
 
 test_that("phi_small_v order-2 correction strictly improves on order-1", {

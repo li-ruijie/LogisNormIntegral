@@ -3,8 +3,16 @@ The odds ratio of the natural indirect effect on a public data set
   Exact: the certified K = 22 mixture, conditional on the covariates of each
   individual. Closed form: Valeri and VanderWeele (2013), rare outcome.
 
- data    n prevalence v_exposed v_unexposed OR_rare_form OR_exact_mean OR_exact_min OR_exact_max rare_over_exact mixture_abs_err
- WCGS 3154   0.081484  0.032214     0.18707       1.0826        1.0824       1.0819       1.0825          1.0002        1.53e-15
+    data interaction    n prevalence v_exposed v_unexposed OR_rare_form OR_exact_mean OR_exact_min OR_exact_max rare_over_exact p_interaction mixture_abs_err
+    WCGS        TRUE 3154   0.081484  0.032214     0.18707       1.0826        1.0824       1.0819       1.0825          1.0002      0.024381      1.1102e-16
+ Framing        TRUE  265   0.332075  1.246277     0.62654       1.8044        1.6198       1.6017       1.7115          1.1140      0.370695      2.2204e-16
+ Framing       FALSE  265   0.332075  0.759213     0.75921       1.5852        1.4954       1.4854       1.5468          1.0600            NA      2.2204e-16
+
+Framing data, bootstrap of rare_over_exact (quantiles over the replicates),
+with the 95% interval of the exact odds ratio (geometric mean) beside it:
+ interaction    B  q2.5 median q97.5 share_above_1 OR_exact_q2.5 OR_exact_q97.5
+        TRUE 2000 1.021  1.122 1.485             1         1.235          2.329
+       FALSE 2000 1.015  1.061 1.171             1         1.183          2.013
 
 Notes:
   - v is the squared log odds ratio of the outcome for one residual standard

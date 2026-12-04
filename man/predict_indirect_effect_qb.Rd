@@ -63,11 +63,12 @@ capture the true uncertainty skew.
 Quasi-Bayesian Monte Carlo simulation avoids that approximation, at the cost of
 evaluating the logistic-normal integral by numerical quadrature inside the draw
 loop, which has historically made it slow. Replacing that quadrature with the
-certified minimax normal scale mixture (\code{\link{phi_minimax_mixture}},
-evaluated at the signed frontier K = 22, the lowest certified error
-3.60e-15) reduces the inner integral to a closed-form sum accurate to
-\eqn{\Delta_K^\star}, so tens of thousands of draws complete in well under a
-second and the skew and asymmetry of the indirect effect are retained in full.
+certified minimax normal scale mixture (\code{\link{logistic_normal_integral}}
+at the default order K = 24, whose certified error bound is 4.795e-20)
+reduces the inner integral to a closed-form sum, so the default 10000 draws
+complete in a fraction of a second and the skew and asymmetry of the
+indirect effect are retained in full. The double that the sum returns is
+within 5.73e-17 of the integral (\code{minimax_error(24, rounding = TRUE)}).
 }
 \examples{
 \donttest{

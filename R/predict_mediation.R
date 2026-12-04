@@ -16,11 +16,12 @@
 #' Quasi-Bayesian Monte Carlo simulation avoids that approximation, at the cost of
 #' evaluating the logistic-normal integral by numerical quadrature inside the draw
 #' loop, which has historically made it slow. Replacing that quadrature with the
-#' certified minimax normal scale mixture (\code{\link{phi_minimax_mixture}},
-#' evaluated at the signed frontier K = 22, the lowest certified error
-#' 3.60e-15) reduces the inner integral to a closed-form sum accurate to
-#' \eqn{\Delta_K^\star}, so tens of thousands of draws complete in well under a
-#' second and the skew and asymmetry of the indirect effect are retained in full.
+#' certified minimax normal scale mixture (\code{\link{logistic_normal_integral}}
+#' at the default order K = 24, whose certified error bound is 4.795e-20)
+#' reduces the inner integral to a closed-form sum, so the default 10000 draws
+#' complete in a fraction of a second and the skew and asymmetry of the
+#' indirect effect are retained in full. The double that the sum returns is
+#' within 5.73e-17 of the integral (\code{minimax_error(24, rounding = TRUE)}).
 #'
 #' @param outcome_model A fitted binomial GLM predicting Y.
 #' @param mediator_model A fitted linear model predicting the continuous mediator M.
@@ -193,12 +194,13 @@ predict_indirect_effect_qb <- function(outcome_model, mediator_model,
   b_vec <- X_Y_med1 - X_Y1
 
   # 3. Vectorised certified minimax scale mixture across all n_sim draws.
-  # Delegates to the package's certified K = 22 signed-frontier mixture (the lowest
-  # certified error), so the deployed inner integral inherits the uniform bound
-  # |I(eta, v) - I_hat| <= Delta_22, about 3.6e-15 (see logistic_normal_integral,
-  # minimax_error(22)). I(eta, v) = E[Lambda(Y)] = sum_i w_i Phi(s_i eta / sqrt(1 + s_i^2 v)).
+  # Delegates to the package's certified K = 24 mixture (the default order). The mixture
+  # I_hat(eta, v) = sum_i w_i Phi(s_i eta / sqrt(1 + s_i^2 v)) of the stored constants meets
+  # |I(eta, v) - I_hat| <= Delta_24, at most 4.795e-20 (minimax_error(24)), and the double
+  # returned is within minimax_error(24, rounding = TRUE), at most 5.73e-17, of
+  # I(eta, v) = E[Lambda(Y)] (see logistic_normal_integral).
   minimax_phi_vec <- function(eta, v) {
-    logistic_normal_integral(eta, v, K = 22L)
+    logistic_normal_integral(eta, v, K = 24L)
   }
 
   # 4. Compute Linear Predictors across all draws

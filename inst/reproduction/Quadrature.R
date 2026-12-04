@@ -64,6 +64,14 @@ reference <- function(eta, v) {
 mixture <- function(K) {
     function(eta, v) LogisNormIntegral::logistic_normal_integral(eta, rep(v, length(eta)), K = K)
 }
+## The same mixture as a plain double-precision sum, the package's method = "direct", which
+## carries no proved rounding bound.
+mixture_direct <- function(K) {
+    function(eta, v) {
+        LogisNormIntegral::logistic_normal_integral(eta, rep(v, length(eta)), K = K,
+                                                    method = "direct")
+    }
+}
 ## Two one-term approximations. The probit form replaces the logistic function by
 ## pnorm(x / 1.6), as Gaynor, Schwartz, and Lin (2019) do in mediation. The attenuated
 ## logit keeps the logistic function and shrinks its argument, with
@@ -73,7 +81,8 @@ attenuated_logit <- function(eta, v) plogis(eta / sqrt(1 + (16 * sqrt(3) / (15 *
 evaluators <- c(
     list(probit = probit_one_term, attenuated_logit = attenuated_logit),
     Map(gh_eval, c(GH_10 = 10L, GH_11 = 11L, GH_20 = 20L, GH_30 = 30L, GH_50 = 50L, GH_100 = 100L)),
-    Map(mixture, c(mixture_K8 = 8L, mixture_K11 = 11L, mixture_K22 = 22L))
+    Map(mixture, c(mixture_K8 = 8L, mixture_K11 = 11L, mixture_K22 = 22L)),
+    Map(mixture_direct, c(direct_K11 = 11L, direct_K22 = 22L))
 )
 gh_500 <- gh_eval(500L)
 

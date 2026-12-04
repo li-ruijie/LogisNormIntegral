@@ -18,50 +18,163 @@ normal integral and Zwegers' Mordell integral yields exact asymptotic Taylor
 expansions. Accuracy varies across the parameter space (notably at the
 crossover variance v ~ 6.0), which can destabilise confidence-interval bounds.
 \item \strong{Uniform Minimax Normal Scale Mixture}: A K-term minimax mixture
-(Monahan & Stefanski 1992, certified in this project for the strict
-K = 1, ..., 11, the relaxed Bernstein-Akhiezer K = 14, ..., 17, and the
-signed K = 22 frontier)
-gives a uniform absolute error <= Delta_K* across the entire parameter space.
+(Monahan & Stefanski 1992, certified in this project for every
+K = 1, ..., 30)
+gives a uniform absolute error <= Delta_K* across the entire parameter space
+in exact arithmetic, and the returned double adds a proved rounding error
+of at most \eqn{2^{-54} + 1.74 \times 10^{-18}} to it.
 For K = 1, ..., 11 these are the certified global minimax, proved to
 equioscillate at 2K points and to be the unique global minimiser via the
-varisolvency of the mixture family (see the package vignette). Monahan &
-Stefanski conjectured the equioscillation and computed the K <= 8 values
-numerically. The error bound Delta_K* is a verified property of the shipped
-mixture, independent of the optimality claim.
+varisolvency of the mixture family (see the package vignette). For
+K = 12, ..., 30 the constants are computed to 100 digits and satisfy the
+same four certification criteria, with all weights positive, distinct
+scales, a strict improvement on every lower order, and strict
+equioscillation at 2K points. Monahan & Stefanski conjectured the
+equioscillation and computed the K <= 8 values numerically. The error
+bound Delta_K* is a verified property of the shipped mixture, independent
+of the optimality claim.
 }
 }
 \details{
-The certified minimax errors (Delta_K*) are:
-\tabular{ll}{
-K = 1 \tab 9.46e-3 \cr
-K = 2 \tab 5.10e-4 \cr
-K = 3 \tab 4.36e-5 \cr
-K = 4 \tab 4.72e-6 \cr
-K = 5 \tab 5.95e-7 \cr
-K = 6 \tab 8.39e-8 \cr
-K = 7 \tab 1.29e-8 \cr
-K = 8 \tab 2.11e-9 \cr
-K = 9 \tab 3.66e-10 \cr
-K = 10 \tab 6.65e-11 \cr
-K = 11 \tab 1.26e-11 \cr
-K = 14 (BA-(K+1) cert) \tab 7.23e-12 \cr
-K = 15 (BA-(K+1) cert) \tab 7.21e-12 \cr
-K = 16 (BA-(K+1) cert) \tab 4.07e-12 \cr
-K = 17 (BA-K cert) \tab 2.54e-12 \cr
-K = 22 (signed frontier) \tab 3.60e-15
+The certified minimax errors (Delta_K*) are bounded as follows, each entry
+being the stored bound rounded up at the fourth significant figure:
+\tabular{llllll}{
+K = 1 \tab 9.458e-3 \tab K = 11 \tab 1.259e-11 \tab K = 21 \tab 3.222e-18 \cr
+K = 2 \tab 5.102e-4 \tab K = 12 \tab 2.469e-12 \tab K = 22 \tab 7.819e-19 \cr
+K = 3 \tab 4.356e-5 \tab K = 13 \tab 4.998e-13 \tab K = 23 \tab 1.924e-19 \cr
+K = 4 \tab 4.717e-6 \tab K = 14 \tab 1.041e-13 \tab K = 24 \tab 4.795e-20 \cr
+K = 5 \tab 5.953e-7 \tab K = 15 \tab 2.223e-14 \tab K = 25 \tab 1.210e-20 \cr
+K = 6 \tab 8.388e-8 \tab K = 16 \tab 4.858e-15 \tab K = 26 \tab 3.086e-21 \cr
+K = 7 \tab 1.286e-8 \tab K = 17 \tab 1.085e-15 \tab K = 27 \tab 7.960e-22 \cr
+K = 8 \tab 2.109e-9 \tab K = 18 \tab 2.468e-16 \tab K = 28 \tab 2.075e-22 \cr
+K = 9 \tab 3.657e-10 \tab K = 19 \tab 5.716e-17 \tab K = 29 \tab 5.459e-23 \cr
+K = 10 \tab 6.647e-11 \tab K = 20 \tab 1.347e-17 \tab K = 30 \tab 1.450e-23
 }
-The K = 14, ..., 17 entries are relaxed Bernstein-Akhiezer certificates of
-the positive class, verified bounds on the shipped mixtures rather than
-proved global minimax values.
-The K = 22 entry is the best certified bound, in the signed class
-(\eqn{\sum_i w_i = 1} with one negative atom). See \code{minimax_constants$K22}.
-This table is shown to three significant figures, while \code{minimax_error()} returns
-the certified value at full double precision. Evaluating the mixture in
-double-precision arithmetic adds rounding at the level of machine epsilon,
-which sits far below every tabulated bound for \eqn{K \le 17}. At the signed
-K = 22 frontier the accumulated evaluation noise is about one eighth of the
-bound, so a double-precision evaluation can exceed it by a few times
-\eqn{10^{-16}} while the exact error stays below it.
+Each bound is the supremum over the real line of the error of the shipped
+decimal constants, rounded up at its last stored digit and verified in
+multiple-precision arithmetic (Python mpmath at 140 digits), and
+\code{minimax_error()} returns it at full double precision.
+The default order is 24, the lowest whose bound lies below
+\eqn{2^{-64} \approx 5.42 \times 10^{-20}}. Each bound holds for the mixture
+of the stored decimal constants in exact arithmetic. The bound on the double
+that the functions return is given in the next section.
 See \code{vignette("certified-minimax")} for the equioscillation, local-minimality,
 and global-uniqueness (varisolvency) results.
+
+Every function that takes an order \code{K} accepts a single whole number of at
+least 1. A whole number above 30 is set to 30 with a warning, since 30 is
+the highest order shipped and the rounding of the returned double exceeds
+\eqn{\Delta_K^\star} from K = 20 on.
 }
+\section{Accuracy of the returned double}{
+
+The value returned by \code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and
+\code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}} is within
+\eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral (of
+\eqn{\Lambda(z)} for \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}}), the number that
+\code{minimax_error(K, rounding = TRUE)} returns. This total is at
+most \eqn{5.73 \times 10^{-17}} at the default order K = 24, and the
+guarantee holds for finite arguments with \eqn{|\eta| \le 2^{500}} and
+\eqn{0 \le v \le 2^{500}}.
+
+The mixture is evaluated in double-double arithmetic, every intermediate
+quantity being carried as the unevaluated sum of two doubles, with the normal
+distribution function rebuilt from a table of \eqn{\Phi} at the multiples of
+1/64 in \eqn{[-9, 0]} and a Taylor increment, and the sum is rounded to a
+double once. On the range above, the returned double is within
+\eqn{\min(2^{-53} m, 2^{-54}) + 2^{-59}} of the value \eqn{m} of the mixture
+of the stored 100-digit constants. The proof of this bound assumes IEEE 754
+double arithmetic with rounding to nearest, no wider intermediate precision,
+and no fusing of a multiplication with an addition, and it assumes nothing
+about \code{pnorm()}. The evaluation runs in compiled code whose source forbids
+such fusing. When the package is loaded, that code is checked against stored
+reference values, and if the check fails an R implementation of the same
+operations runs in its place, more slowly and with the same bound, and a
+startup message says so. Here
+\eqn{2^{-54} \approx 5.55 \times 10^{-17}} is the rounding of a number in
+\eqn{[1/2, 1)} to a double, which no double-precision result can avoid, and
+\eqn{2^{-59} < 1.74 \times 10^{-18}} bounds all the arithmetic before it. The
+total bound is at most \eqn{1.15 \times 10^{-16}} at K = 19,
+\eqn{7.08 \times 10^{-17}} at K = 20, and \eqn{5.81 \times 10^{-17}} at
+K = 22, and it lies below \eqn{10^{-16}} exactly for K = 20, ..., 30. From
+K = 20 on, \eqn{\Delta_K^\star} lies below the rounding term. The stored
+constants and the table that the proof relies on are shipped as exact text
+in \code{inst/certs/dd_constants.csv} and \code{inst/certs/phi_table.csv}, and the
+proof is given in the accompanying paper.
+
+Outside that range (a non-finite argument, \eqn{|\eta| > 2^{500}},
+\eqn{v > 2^{500}}, or \eqn{v < 0}) the functions return the sum of the
+products \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})} formed in double
+precision with \code{pnorm()},
+reflected so that an infinite \eqn{\eta} gives exactly 0 or 1, and no bound
+is proved for that value.
+}
+
+\section{Choosing the order and the method}{
+
+Two arguments trade speed against accuracy. They are the order \code{K} and, in
+\code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}}, the \code{method}.
+
+\strong{The method decides what is known about the last digits.}
+\code{method = "double-double"}, the default, is the evaluation of the previous
+section. Its result carries the proved bound
+\code{minimax_error(K, rounding = TRUE)}. \code{method = "direct"} forms the sum of
+\code{w * pnorm()} in double precision. No rounding bound is proved for it, since
+none is documented for \code{pnorm()}, and \code{minimax_error(K, rounding = TRUE)}
+does not apply to it. Measured against 256-bit values at 1.75 million
+arguments, the direct sum was up to \eqn{2.93 \times 10^{-16}} from the
+integral at orders 20 to 30, five times the rounding that no double can
+avoid, and more than \eqn{10^{-16}} from it at about one argument in a
+hundred.
+
+\strong{The order decides the error of the mixture itself}, the bound
+\eqn{\Delta_K^\star} of the table above, and the cost of either method is
+proportional to K. Raising the order helps only until \eqn{\Delta_K^\star}
+falls below the rounding of the method. For the default that is K = 20,
+and from K = 24 on a higher order changes the total bound by less than one
+part in a thousand. For the direct sum it is K = 19, beyond which its
+rounding hides any gain.
+
+\tabular{lll}{
+\strong{Requirement} \tab \strong{Choice} \tab \strong{Error of the returned double} \cr
+A bound that can be quoted, at the limit of double precision \tab
+default method, K = 24 \tab at most \eqn{5.73 \times 10^{-17}}, proved \cr
+The same, at the lowest cost \tab default method, K = 20 \tab
+at most \eqn{7.08 \times 10^{-17}}, proved \cr
+The last digits are immaterial \tab \code{"direct"}, K = 19 \tab
+about \eqn{3 \times 10^{-16}}, measured \cr
+Statistical work to ten digits \tab either method, K = 11 \tab
+at most \eqn{1.26 \times 10^{-11}}, where rounding is negligible \cr
+Statistical work to eight digits \tab either method, K = 8 \tab
+at most \eqn{2.11 \times 10^{-9}}, where rounding is negligible
+}
+
+Use the default method for reference values, for checking other software,
+for any result whose error bound will be stated, and whenever two results
+are subtracted or compared near \eqn{10^{-16}}. Use \code{"direct"} where an
+error of a few units in the sixteenth decimal place does not matter, as
+inside a simulation or a sampling loop whose own error is larger by many
+orders of magnitude, or where the default runs slowly on the platform at
+hand (see below). At orders up to about 16, \eqn{\Delta_K^\star} exceeds
+the rounding of either method by a factor of ten or more, so the two
+methods give the same result for every practical purpose and the choice
+can be made on speed alone.
+
+\strong{Speed.} The default runs in compiled code. On an x86-64 Linux machine its
+cost on long vectors did not depend on the arguments, about 0.8
+microseconds per argument at K = 24, whereas the cost of \code{"direct"}
+follows that of \code{pnorm()}, which is lowest near zero. The default took 1.2
+to 1.9 times as long as \code{"direct"} there, the higher figures on arguments
+near zero. On a Windows machine it took less time than \code{"direct"}, since
+\code{pnorm()} is slower there. The ratio therefore depends on the platform and
+on the arguments, and where speed matters both should be timed with
+\code{system.time()} on the arguments at hand. If a startup message reports
+that the compiled code did not pass its check, the default runs in R,
+about ten times slower than \code{"direct"}, with its bound unchanged, and
+\code{"direct"} is then the fast choice. Each call also carries a fixed cost,
+from ten microseconds upward according to the platform and the method, which
+is many times the cost of one argument, so pass vectors of arguments rather
+than calling in a loop. The time per argument falls in proportion to K, so
+K = 11 costs under half of K = 24.
+}
+

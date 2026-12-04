@@ -4,17 +4,22 @@
 \alias{minimax_weights}
 \title{Certified minimax weights for K-term mixture}
 \usage{
-minimax_weights(K = 22L)
+minimax_weights(K = 24L)
 }
 \arguments{
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed frontier).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24.}
 }
 \value{
-Numeric vector of K weights, summing to 1, all positive for K <= 17.
-The signed K = 22 frontier carries one negative atom.
+Numeric vector of K positive weights, the doubles nearest to the
+certified decimals. The decimals sum to 1 up to a defect of at most
+\eqn{1.2 \times 10^{-100}}, and the doubles sum to 1 up to their rounding.
 }
 \description{
-Certified minimax weights for K-term mixture
+Returns the weights as the doubles nearest to the certified 100-digit
+decimals of \code{inst/certs/minimax_kNN.csv}. The evaluation functions carry
+each weight as a pair of doubles, of which the value returned here is the
+leading one (\code{inst/certs/dd_constants.csv}).
 }
 \examples{
 w <- minimax_weights(8)

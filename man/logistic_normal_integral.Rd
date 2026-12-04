@@ -4,20 +4,36 @@
 \alias{logistic_normal_integral}
 \title{Evaluate the logistic-normal integral via the certified minimax mixture}
 \usage{
-logistic_normal_integral(eta, v, K = 22L, relative = FALSE)
+logistic_normal_integral(
+  eta,
+  v,
+  K = 24L,
+  relative = FALSE,
+  method = c("double-double", "direct")
+)
 }
 \arguments{
 \item{eta}{Mean of the Gaussian predictor (scalar or vector).}
 
 \item{v}{Variance of the Gaussian predictor (scalar or vector).}
 
-\item{K}{Integer in 1..11 (strict), 14..17 (BA-cert), or 22 (signed
-frontier), giving the approximation order. Default 22 (signed frontier, the
-lowest certified error).}
+\item{K}{Integer in 1..30, giving the approximation order. A whole number
+above 30 is set to 30 with a warning. Default 24, the lowest order whose
+certified bound lies below \eqn{2^{-64}}.}
 
 \item{relative}{\code{TRUE} to evaluate arguments with \code{eta < -v / 2} through the
 exponential-tilt identity, which bounds the relative error. Default
-\code{FALSE}, the plain mixture sum.}
+\code{FALSE}, the mixture itself.}
+
+\item{method}{\code{"double-double"}, the default, evaluates the mixture in
+double-double arithmetic, with the proved rounding bound described above.
+\code{"direct"} forms the sum of \code{w * pnorm()} in double precision at
+\eqn{-|\eta|} and reflects it. It carries no proved rounding bound. Measured
+against 256-bit values at 1.75 million arguments, it was up to
+\eqn{2.93 \times 10^{-16}} from the integral at orders 20 to 30, and
+\code{minimax_error(K, rounding = TRUE)} does not apply to it. The section on
+choosing the order and the method in \link{logistic_normal} says when each
+is the better choice.}
 }
 \value{
 The approximated integral, vectorised over (eta, v).
@@ -28,24 +44,41 @@ Computes
 using the K-term certified minimax mixture approximation to \eqn{\Lambda}.
 }
 \details{
-The error is bounded by \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
+In exact arithmetic the mixture \eqn{\widehat{I}_K} of the stored constants
+satisfies \eqn{|I - \widehat{I}_K| \le \Delta_K^\star},
 where \eqn{\Delta_K^\star} is the certified bound returned by
 \code{minimax_error()} (for K <= 11 the proved global minimax).
 
-That bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
-\eqn{e^{\eta + v/2}} while the mixture sum decays faster, so the relative
-error of the plain sum tends to one there and every significant digit is
+The mixture is evaluated in double-double arithmetic and rounded to a double
+once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
+\eqn{0 \le v \le 2^{500}}, the returned double is within
+\eqn{\min(2^{-53} \widehat{I}_K, 2^{-54}) + 2^{-59}} of
+\eqn{\widehat{I}_K(\eta, v)}, by a proof that rests on IEEE double
+arithmetic alone, so it is within
+\eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral, the
+value of \code{minimax_error(K, rounding = TRUE)}. That total is at most
+\eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
+bound is proved. The section on the returned double in \link{logistic_normal}
+gives the details.
+
+The bound is absolute. As \eqn{\eta \to -\infty} the integral decays as
+\eqn{e^{\eta + v/2}} while the mixture decays faster, so the relative
+error of the mixture tends to one there and every significant digit is
 lost. With \code{relative = TRUE}, every argument with
 \eqn{\eta < -v/2} is evaluated through the exact identity
 \deqn{I(\eta, v) = e^{\eta + v/2}\, I(-\eta - v, v),}
 which follows from \eqn{\Lambda(x) = e^{x} \Lambda(-x)}, and every other
-argument is evaluated as usual. The relative error is then at most
-\eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the value
-\code{minimax_relative_error()} bounds. This serves uses that need small values
+argument is evaluated as usual. In exact arithmetic the relative error is
+then at most \eqn{\Delta_K^\star / I(-v/2, v)} at every \eqn{\eta}, the
+value \code{minimax_relative_error()} bounds. The proved rounding bound covers
+the mixture factor \eqn{\widehat{I}_K(-\eta - v, v)} alone. The rounding of
+the tilted argument \eqn{-\eta - v}, of \code{exp()}, and of the product lies
+outside it, so no bound is proved for the tilted result in double precision.
+This serves uses that need small values
 of the integral to a fixed relative accuracy, such as the Gauss-Fermi
 integral of semiconductor physics, which is \eqn{I(\eta, v)} with
 \eqn{\eta} the reduced Fermi level and \eqn{v} the squared width of a
-Gaussian density of states. The default stays \code{FALSE}, since the plain sum
+Gaussian density of states. The default stays \code{FALSE}, since the mixture
 satisfies \eqn{\widehat{I}_K(\eta, v) + \widehat{I}_K(-\eta, v) = 1}, the
 weights summing to one, and is the expression the mediation formulas are
 stated for.

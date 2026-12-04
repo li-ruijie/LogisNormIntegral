@@ -54,3 +54,14 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+      # The package evaluates in compiled code only when that code passes a check of its
+      # arithmetic at load, and otherwise in R. This step fails if the R fallback is in use.
+      - name: Report the kernel in use
+        shell: Rscript {0}
+        run: |
+          install.packages(".", repos = NULL, type = "source")
+          compiled <- LogisNormIntegral:::.dd_state[["compiled"]]
+          cat("compiled kernel in use:", compiled, "\n")
+          cat("platform:", R.version[["platform"]], "\n")
+          if (!isTRUE(compiled)) stop("the compiled kernel did not pass its check at load")

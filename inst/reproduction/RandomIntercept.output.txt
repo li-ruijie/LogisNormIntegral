@@ -6,11 +6,11 @@ Population-averaged probabilities of random-intercept logistic models
   difference between that quadrature and a 500-node Gauss-Hermite rule.
 
           data    n clusters        v   eta_min  eta_max reference probit attenuated_logit   GH_10   GH_20   GH_30   GH_50  GH_100 mixture_K11 mixture_K22
-       toenail 1908      294 16.05322 -11.54329 -1.61833   1.6e-15 0.0040           0.0110 7.8e-03 1.2e-03 2.6e-04 2.1e-05 2.3e-07     8.5e-15     1.7e-16
-   respiratory  444      111  6.41184  -2.53003  3.38482   1.0e-15 0.0072           0.0110 1.3e-03 5.4e-05 4.5e-06 9.1e-08 6.6e-11     2.2e-16     3.3e-16
-          ohio 2148      537  4.68634  -3.27707 -2.35163   5.0e-16 0.0083           0.0091 2.1e-04 6.5e-06 3.7e-07 4.1e-09 8.5e-13     2.8e-17     8.3e-17
-      bacteria  220       50  1.70124   0.58323  3.57905   6.7e-16 0.0120           0.0083 6.9e-06 6.4e-09 1.2e-10 5.9e-14 4.4e-16     2.2e-16     3.3e-16
- Contraception 1934       60  0.22909  -2.69124  0.57848   8.9e-16 0.0160           0.0022 1.2e-11 5.6e-16 6.7e-16 8.9e-16 5.6e-16     1.2e-13     2.2e-16
+       toenail 1908      294 16.05322 -11.54329 -1.61833   1.6e-15 0.0040           0.0110 7.8e-03 1.2e-03 2.6e-04 2.1e-05 2.3e-07     8.5e-15     1.1e-16
+   respiratory  444      111  6.41184  -2.53003  3.38482   1.0e-15 0.0072           0.0110 1.3e-03 5.4e-05 4.5e-06 9.1e-08 6.6e-11     2.2e-16     2.2e-16
+          ohio 2148      537  4.68634  -3.27707 -2.35163   5.0e-16 0.0083           0.0091 2.1e-04 6.5e-06 3.7e-07 4.1e-09 8.5e-13     2.8e-17     2.8e-17
+      bacteria  220       50  1.70124   0.58323  3.57905   6.7e-16 0.0120           0.0083 6.9e-06 6.4e-09 1.2e-10 5.9e-14 4.4e-16     2.2e-16     2.2e-16
+ Contraception 1934       60  0.22909  -2.69124  0.57848   8.9e-16 0.0160           0.0022 1.2e-11 5.6e-16 6.7e-16 8.9e-16 5.6e-16     1.2e-13     1.1e-16
 
 Toenail trial (v = 16.053): terbinafine minus itraconazole, the difference in the
 population-averaged probability of moderate or severe onycholysis:
