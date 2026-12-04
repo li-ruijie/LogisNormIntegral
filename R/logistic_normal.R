@@ -149,11 +149,14 @@
 #' methods give the same result for every practical purpose and the choice
 #' can be made on speed alone.
 #'
-#' **Speed.** The default runs in compiled code. On an x86-64 Linux machine it
-#' took 1.3 to 1.5 times as long as `"direct"` on long vectors, about 0.8
-#' microseconds per argument at K = 24. On a Windows machine it took less
-#' time than `"direct"`, since `pnorm()` is slower there. The ratio therefore
-#' depends on the platform, and where speed matters both should be timed with
+#' **Speed.** The default runs in compiled code. On an x86-64 Linux machine its
+#' cost on long vectors did not depend on the arguments, about 0.8
+#' microseconds per argument at K = 24, whereas the cost of `"direct"`
+#' follows that of `pnorm()`, which is lowest near zero. The default took 1.2
+#' to 1.9 times as long as `"direct"` there, the higher figures on arguments
+#' near zero. On a Windows machine it took less time than `"direct"`, since
+#' `pnorm()` is slower there. The ratio therefore depends on the platform and
+#' on the arguments, and where speed matters both should be timed with
 #' `system.time()` on the arguments at hand. If a startup message reports
 #' that the compiled code did not pass its check, the default runs in R,
 #' about ten times slower than `"direct"`, with its bound unchanged, and

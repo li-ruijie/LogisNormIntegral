@@ -23,7 +23,7 @@ approximation problem \eqn{\inf_{f \in F_K} \sup_z |\Lambda(z) - f(z)|}, proved 
 equioscillate and to be the unique global minimiser (via varisolvency), with the
 results set out in the package vignette.
 Source: 100-digit Newton equioscillation
-solves (\code{mp.dps = 115}) for K = 1..11, the K = 11 solve seeded by
+solves (\code{mp.dps = 160}) for K = 1..11, the K = 11 solve seeded by
 Sturm-seeded CMA-ES + chain LM + sequential 200k LM in 100-digit arithmetic
 (Python mpmath). The
 K = 1..8 solves reproduce the published values of Monahan & Stefanski
@@ -37,7 +37,7 @@ scales, a strict improvement on every lower order, and strict
 equioscillation at 2K points. Each order is extrapolated from the three
 orders below it and solved by Remez exchange with an exact-Jacobian Newton
 step at 160 or more digits, then confirmed by the same 100-digit Newton
-equioscillation solve (\code{mp.dps = 115}), all in Python mpmath.
+equioscillation solve (\code{mp.dps = 160}), all in Python mpmath.
 
 The weights and scales stored here are the doubles nearest to the 100-digit
 decimals of \code{inst/certs/minimax_kNN.csv}, converted through 512-bit MPFR

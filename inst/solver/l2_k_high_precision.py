@@ -23,7 +23,7 @@ Outputs, in OUTPUT_DIR:
     minimax_k{K}_hp_delta.txt   summary (Delta, residual, runtime)
 
 Usage, from the root of a checkout of the package:
-    python inst/solver/l2_k_high_precision.py K [DIGITS] [INPUT_CSV] [OUTPUT_DIR]
+    python inst/solver/l2_k_high_precision.py K [DIGITS] [INPUT_CSV] [OUTPUT_DIR] [GUARD]
 
 DIGITS defaults to 100, INPUT_CSV to inst/certs/minimax_kNN.csv (the shipped
 constants of order K, with NN the two-digit order), and OUTPUT_DIR to
@@ -142,13 +142,17 @@ def detect_alternation(z_extrema, w, s):
 
 def main():
     if len(sys.argv) < 2:
-        sys.exit(f"usage: {sys.argv[0]} K [DIGITS] [INPUT_CSV] [OUTPUT_DIR]")
+        sys.exit(f"usage: {sys.argv[0]} K [DIGITS] [INPUT_CSV] [OUTPUT_DIR] [GUARD]")
     K = int(sys.argv[1])
     digits = int(sys.argv[2]) if len(sys.argv) > 2 else 100
     input_csv = sys.argv[3] if len(sys.argv) > 3 else f"inst/certs/minimax_k{K:02d}.csv"
     output_dir = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("high_precision")
 
-    mp.dps = digits + 15  # guard digits
+    # The solve loses digits to the conditioning of the system, 16 at K = 31 and 26 at K = 50
+    # (measured against the solution of remez_ascent.py). With 15 guard digits the hundredth
+    # digit of some outputs was wrong from K = 28 on. Sixty leave more than thirty to spare.
+    guard = int(sys.argv[5]) if len(sys.argv) > 5 else 60
+    mp.dps = digits + guard
     print(f"# K = {K}, mp.dps = {mp.dps}, requested = {digits} digits", flush=True)
     print(f"# input  = {input_csv}", flush=True)
     print(f"# output = {output_dir}", flush=True)
@@ -185,7 +189,12 @@ def main():
             sys_fn,
             x0,
             solver="mnewton",
-            tol=mpf(10) ** -(digits - 5),
+            # findroot stops as soon as the residual norm is below tol. A tolerance near the
+            # requested digits, 10^-(digits - 5), let the iteration stop one step early at
+            # K = 4 and K = 11, with residuals of 4e-96 and 6e-98, and left their last 8 and 11
+            # digits wrong. A tolerance ten digits above the working precision is met only by
+            # the step that reaches the rounding floor of the residual.
+            tol=mpf(10) ** -(mp.dps - 10),
             maxsteps=500,
             verbose=False,
         )

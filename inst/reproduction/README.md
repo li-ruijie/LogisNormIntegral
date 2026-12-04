@@ -187,7 +187,7 @@ the closed form gives 1.8044 against a geometric mean of 1.6198 (ratio 1.114). W
 the interaction $v = 0.76$, and the ratio is 1.060. Over 2,000 bootstrap replicates the
 ratio has the 95% interval 1.021 to 1.485 with the interaction and 1.015 to 1.171
 without it, and exceeds one in every replicate. The mixture agrees with adaptive
-quadrature to 1.6e-15 on every potential-outcome mean. Runs in about a minute.
+quadrature to 2.3e-16 on every potential-outcome mean. Runs in about a minute.
 
 `Quadrature.R` prints the error table, the node counts, and the timings. A rule of
 30 nodes errs by 3.7e-13 at $v = 1$, by 2.3e-7 at $v = 4$, and by 2.9e-4 at $v = 16$,
@@ -204,7 +204,10 @@ minute.
 
 `PirjolTiming.R` prints an eight-row per-point table and a per-call cost
 summary. In the captured output the corrected Poisson evaluator at order 30
-matches the Gauss-Kronrod reference to at most 2.3e-16 at about 21.5 us per
-call, order 10 to at most 1.6e-12 at about 8.7 us, and the certified $K = 11$
-mixture to at most 2.4e-14, within its certified bound, at about 1.7 us.
-Timings vary with hardware.
+matches the Gauss-Kronrod reference to at most 2.3e-16 at about 21.8 us per
+call, order 10 to at most 1.6e-12 at about 8.6 us, and the certified $K = 11$
+mixture to at most 2.4e-14, within its certified bound, at about 11.1 us per
+call of the package function and about 1.6 us for a one-line sum of the eleven
+terms. Most of a single call of the package function is its fixed cost, and on
+vectors the same evaluation costs about 0.4 us per argument. Timings vary with
+hardware.

@@ -28,7 +28,7 @@ as arguments.
 
 | Script                   | Role                                                                    |
 |--------------------------|-------------------------------------------------------------------------|
-| `remez_ascent.py`        | The solver for every order from 4 to 30                                 |
+| `remez_ascent.py`        | The solver for every order from 4 to 50                                 |
 | `l2_k_high_precision.py` | The independent 100-digit generator, the source of the shipped digits   |
 | `mpfr_audit_cert.py`     | The audit gate, a fresh critical-point search on a computed mixture     |
 | `dual_certificate.py`    | The dual certificate, evidence that one further atom improves the order |
@@ -56,7 +56,7 @@ alternation points are located by a scan of their error.
 
 `l2_k_high_precision.py` solves the same equioscillation problem by another route, as a single system
 of $4K$ equations in the weights, the scales, the $2K$ extrema, and the level, by the
-multidimensional Newton method of mpmath at `mp.dps = 115`, and writes the constants to 100
+multidimensional Newton method of mpmath at `mp.dps = 160`, and writes the constants to 100
 significant digits. The shipped files `inst/certs/minimax_kNN.csv` are its output for every order
 from 1 to 30.
 
@@ -146,7 +146,10 @@ python inst/solver/remez_ascent.py --kmin 5 --kmax 5 --out check
 whose summary records `digits_agreeing_with_certified_file=99.636` and `status=PASS`.
 
 Higher orders follow from the orders below, so `--kmin 12 --kmax 30` climbs from the shipped order 11
-to order 30, each order computed from the three before it.
+to order 30, each order computed from the three before it. The orders 31 to 50 of
+`inst/certs_31_50/`, which the package deposits as data and does not evaluate with, come from the
+same climb continued from order 30, and the `README.md` of that directory gives the commands that
+verify them.
 
 ## Verifying the stored bounds
 

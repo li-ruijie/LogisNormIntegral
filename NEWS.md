@@ -3,6 +3,11 @@
 * Every order from K = 1 to K = 30 ships, and every one is a strict certificate,
   with all weights positive and an error that equioscillates at 2K points. The
   certified bound falls from 9.458e-3 at K = 1 to 1.450e-23 at K = 30.
+* The certified mixtures of orders 31 to 50 are deposited as data in
+  `inst/certs_31_50/`. The functions evaluate with orders 1 to 30 as before.
+* The decimal constants of orders 4 and 11 in `inst/certs/` are corrected in
+  their last 8 and 11 digits of 100. The stored doubles and all results are
+  unchanged.
 * Orders 14, 15, 16, 17, and 22 hold different constants, the strict certificates
   for those orders, so results at those orders change. The bound at K = 22 falls
   from 3.605e-15 to 7.819e-19. The certificate files of the earlier constants are

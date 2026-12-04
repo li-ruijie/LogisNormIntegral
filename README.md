@@ -219,7 +219,10 @@ in `inst/certs/dd_constants.csv` and `inst/certs/phi_table.csv`. `inst/certs/REA
 documents the provenance of every copy and carries a verification snippet. `inst/solver/` holds
 the Python scripts that computed the constants, that recompute every bound of
 `inst/certs/deltas.csv`, and that prove the properties of the two tables on which the
-rounding bound rests, with instructions in its `README.md`.
+rounding bound rests, with instructions in its `README.md`. The certified mixtures of orders
+31 to 50, whose bounds fall to 1.958e-34 at K = 50, are deposited as data under
+`inst/certs_31_50/` for work in higher precision. The functions of the package evaluate with
+orders 1 to 30 and do not read them.
 
 ## Reproduction
 

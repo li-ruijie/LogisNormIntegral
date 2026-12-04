@@ -78,36 +78,41 @@ most $2^{-54} + 1.74 \times 10^{-18}$ in addition, and
 `minimax_error(K, rounding = TRUE)` returns the sum of the two.
 
 The mixture constants are stored at the audited precision of 100 significant
-digits. For $K = 1, \dots, 11$ they come from Newton equioscillation solves at
-`mp.dps = 115` with residuals $\le 5 \times 10^{-96}$, the largest being
-$4.3 \times 10^{-96}$ at $K = 4$, with $5.6 \times 10^{-98}$ at $K = 11$ and the
-other nine below $10^{-106}$. For $K = 12, \dots, 30$ they come from the same
-Newton equioscillation solve at `mp.dps = 115`, with residuals at most
-$5.9 \times 10^{-116}$.
+digits. At every order they come from Newton equioscillation solves at
+`mp.dps = 160`, with residuals at most $4.2 \times 10^{-154}$ for
+$K = 1, \dots, 11$ and $4.7 \times 10^{-161}$ for $K = 12, \dots, 30$. For
+$K = 12, \dots, 30$ every stored weight and scale equals the exchange solution
+of the solver, which is known to more than 150 digits, rounded to 100 digits.
+
+The files of orders 4 and 11 distributed before version 0.3.0 came from solves
+at `mp.dps = 115` that stopped one Newton step early, with residuals of
+$4.3 \times 10^{-96}$ and $5.6 \times 10^{-98}$, and their last 8 and 11 digits
+were wrong. The other files of orders 1 to 10 are unchanged, and no stored
+double changes with the correction.
 
 ## Provenance
 
 - K = 1..8: Monahan & Stefanski 1992, *Normal Scale Mixture
   Approximations to F*(x) and Computation of the Logistic-Normal Integral*,
   Table 18.4.1. Reproduced for this package by 100-digit Newton
-  equioscillation solves (`mp.dps = 115`).
+  equioscillation solves (`mp.dps = 160`).
 - K = 9: seeded by CMA-ES with global escape, a Remez warm-start, and a
   256-bit MPFR Newton polish. Shipped constants from the 100-digit Newton
-  equioscillation re-solve (`mp.dps = 115`), which gives
+  equioscillation re-solve (`mp.dps = 160`), which gives
   $\Delta = 3.6564505831665499 \times 10^{-10}$.
 - K = 10: seeded by perturbed-reference iterated Remez and a 256-bit MPFR
   Newton polish. Shipped constants from the same 100-digit Newton
-  equioscillation re-solve (`mp.dps = 115`).
+  equioscillation re-solve (`mp.dps = 160`).
 - K = 11: seeded by Sturm-seeded CMA-ES + chain Levenberg-Marquardt +
   sequential 200k LM at `mp.dps = 100` (Python mpmath). Shipped constants
-  from the same 100-digit Newton equioscillation re-solve (`mp.dps = 115`),
+  from the same 100-digit Newton equioscillation re-solve (`mp.dps = 160`),
   whose 22 extrema agree in magnitude to a relative spread of
-  $8.6 \times 10^{-87}$.
+  $2.1 \times 10^{-89}$.
 - K = 12..30: each order extrapolated from the three orders below it and
   solved by Remez exchange with an exact-Jacobian Newton step at 160 to 340
   working digits (Python mpmath), the solve repeated at 60 further digits as a
   check. Shipped constants from the same 100-digit Newton equioscillation
-  solve as K = 1..11 (`mp.dps = 115`), seeded with the exchange solution, which
+  solve as K = 1..11 (`mp.dps = 160`), seeded with the exchange solution, which
   finds its $2K$ extrema from its own grid scan. An independent critical-point
   search at `mp.dps = 100` finds exactly $2K$ extrema at the supremum, strictly
   alternating, at every order.
