@@ -36,8 +36,8 @@
   `relative = TRUE`.
 * The bounds of the orders 47 to 50 in `inst/certs_31_50/deltas.csv` are rounded
   up at the 100th significant digit like the others. No result of the functions
-  changes. New reproduction scripts `Rounding.R`, `Figures.R`, `GaussFermi.R`,
-  and `Trapezoid.R` cover the remaining tables and figures of the paper.
+  changes. New reproduction scripts `Rounding.R`, `Figures.R`, and
+  `GaussFermi.R` cover the remaining tables and figures of the paper.
 
 # LogisNormIntegral 0.3.0
 
