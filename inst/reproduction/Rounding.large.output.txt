@@ -1,0 +1,15 @@
+Distance from the integral of the pair evaluation at finite arguments beyond 2^500
+==============================================================================
+  Reference: the 30-term mixture at 256 bits, within 1.45e-23 of the integral.
+  Bound: 2^-54 + 2^-59 + Delta_K, rounded up. Excess: the largest excess of the
+  distance from the mixture of the same order over the final rounding.
+
+ K  Bound     Arguments      Pair    Excess
+------------------------------------------------------------------------------
+20  7.08e-17    100,000  5.58e-17  3.06e-19
+22  5.81e-17    100,000  5.56e-17  8.86e-20
+24  5.73e-17    100,000  5.58e-17  3.01e-19
+30  5.73e-17    100,000  5.57e-17  2.29e-19
+------------------------------------------------------------------------------
+Pair evaluation within its bound at every argument: yes
+Largest excess: 3.06e-19, against the 2^-59 = 1.73e-18 that is proved.

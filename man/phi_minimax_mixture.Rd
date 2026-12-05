@@ -38,7 +38,7 @@ a strict certificate. The default order 24 has the bound
 }
 \details{
 The sum is evaluated in double-double arithmetic and rounded to a double
-once. For finite \code{z} with \eqn{|z| \le 2^{500}} the returned value is within
+once. For every finite \code{z} the returned value is within
 \eqn{2^{-54} + 1.74 \times 10^{-18}} of the mixture of the stored constants,
 by a proof that rests on IEEE double arithmetic alone, and so within
 \code{minimax_error(K, rounding = TRUE)} of the logistic distribution function

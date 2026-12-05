@@ -1,3 +1,17 @@
+# LogisNormIntegral 0.3.2
+
+* The proved bound on the returned double now holds for every finite `eta` and
+  every finite `v >= 0`. Arguments beyond 2^500 in magnitude are first reduced
+  by an exact power of two. Earlier versions returned the reflected sum there,
+  which carries no proved bound and was up to 3.0e-16 from the integral in a
+  test. Results at arguments up to 2^500 do not change.
+* The new script `inst/solver/prove_parameters_arb.py` proves in ball
+  arithmetic that every stored weight and scale of the orders 1 to 50 is the
+  corresponding parameter of the minimax mixture rounded to 100 significant
+  digits.
+* The new reproduction script `MediationPackage.R` compares the indirect effect
+  averaged over a sample with `mediate()` of the package mediation.
+
 # LogisNormIntegral 0.3.1
 
 * `logistic_normal_integral()` and `minimax_relative_error()` return `NaN` with

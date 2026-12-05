@@ -72,8 +72,8 @@ The value returned by \code{\link[=logistic_normal_integral]{logistic_normal_int
 \eqn{\Lambda(z)} for \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}}), the number that
 \code{minimax_error(K, rounding = TRUE)} returns. This total is at
 most \eqn{5.73 \times 10^{-17}} at the default order K = 24, and the
-guarantee holds for finite arguments with \eqn{|\eta| \le 2^{500}} and
-\eqn{0 \le v \le 2^{500}}.
+guarantee holds for every finite \eqn{\eta} and every finite
+\eqn{v \ge 0}.
 
 The mixture is evaluated in double-double arithmetic, every intermediate
 quantity being carried as the unevaluated sum of two doubles, with the normal
@@ -105,15 +105,25 @@ constants and the table that the proof relies on are shipped as exact text
 in \code{inst/certs/dd_constants.csv} and \code{inst/certs/phi_table.csv}, and the
 proof is given in the accompanying paper.
 
-Outside that range, for a non-finite argument or for
-\eqn{|\eta| > 2^{500}} or \eqn{v > 2^{500}}, the functions return the
+Arguments beyond \eqn{2^{500}} in magnitude are first reduced. A variance
+above \eqn{2^{500}} is multiplied by the power of four that brings it into
+\eqn{(2^{498}, 2^{500}]}, and \eqn{\eta} by the square root of that
+power. Both products are exact, unless the one with \eqn{\eta} falls
+below \eqn{2^{-1022}}, where it is taken as zero. An \eqn{|\eta|} still
+above \eqn{2^{500}} is then replaced by \eqn{2^{500}}. The reduction moves
+the mixture by less than \eqn{2^{-492}}, which the bound includes, so that
+\code{logistic_normal_integral(-1e308, 1e308)} is 0 and
+\code{logistic_normal_integral(2^501, 2^1002)} is within the bound of
+\eqn{\Phi(1)}.
+
+For a non-finite argument the functions return the
 reflected sum of the products
 \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})}, formed in double precision
 with \code{pnorm()} at \eqn{-|\eta|} and subtracted from one for
 \eqn{\eta > 0}, and no bound is proved for that value. The sum gives the
-limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta}, 1/2 up
-to rounding for a finite \eqn{\eta} with an infinite \eqn{v}, and 0 for
-\code{logistic_normal_integral(-1e308, 1e308)}. An infinite \eqn{\eta} with an
+limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta} and 1/2
+up to rounding for a finite \eqn{\eta} with an infinite \eqn{v}. An
+infinite \eqn{\eta} with an
 infinite \eqn{v} gives \code{NaN}, since the integral has no limit there, and a
 missing argument gives \code{NA}. A negative \code{v} is not a variance, and
 \code{\link[=logistic_normal_integral]{logistic_normal_integral()}} returns \code{NaN} at every such element, with one

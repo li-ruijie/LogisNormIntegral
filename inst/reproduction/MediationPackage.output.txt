@@ -1,0 +1,27 @@
+R version 4.5.0 (2025-04-11), LogisNormIntegral 0.3.2, mediation 4.5.1
+n = 500, 10000 draws, 10 seeds, load at start 0.31
+
+  method          estimate        95% interval   sd(est.)  mean width       time
+low (theta_0 = -3), outcome prevalence 0.38, plug-in effect 0.4082
+  mixture           0.4037  ( 0.3421,  0.4619)   2.94e-04      0.1194     10.3 s
+  mixture, fixed    0.4040  ( 0.3431,  0.4606)   3.14e-04      0.1171      8.1 s
+  mediate()         0.4039  ( 0.3428,  0.4626)   2.47e-04      0.1206     10.0 s
+  mean width over that of the mixture: fixed 0.9805, mediate() 1.0102. mediate() over fixed: 1.0304
+
+moderate (theta_0 = -1), outcome prevalence 0.69, plug-in effect 0.3187
+  mixture           0.3144  ( 0.2218,  0.3939)   5.45e-04      0.1729      9.8 s
+  mixture, fixed    0.3145  ( 0.2218,  0.3936)   5.55e-04      0.1728      8.0 s
+  mediate()         0.3142  ( 0.2203,  0.3991)   3.77e-04      0.1772      9.4 s
+  mean width over that of the mixture: fixed 0.9993, mediate() 1.0250. mediate() over fixed: 1.0257
+
+high (theta_0 = 0), outcome prevalence 0.82, plug-in effect 0.2491
+  mixture           0.2453  ( 0.1470,  0.3265)   5.60e-04      0.1803      9.8 s
+  mixture, fixed    0.2453  ( 0.1475,  0.3263)   5.56e-04      0.1805      8.1 s
+  mediate()         0.2453  ( 0.1462,  0.3353)   3.46e-04      0.1872      9.8 s
+  mean width over that of the mixture: fixed 1.0012, mediate() 1.0382. mediate() over fixed: 1.0370
+
+estimate, 95% interval, time: the first seed. sd(est.), mean width: over the seeds.
+mixture, fixed: the mixture with the error variance of the mediator model held at its
+estimate, as mediate() holds it.
+Mean width over that of the mixture, by data set: fixed 0.9805, 0.9993, 1.0012, mediate() 1.0102, 1.0250, 1.0382
+Mean width of mediate() over that of the mixture with the variance held: 1.0304, 1.0257, 1.0370

@@ -11,10 +11,10 @@ shipped constants.
 - Python 3 with mpmath (the runs below used mpmath 1.3.0).
 - Optionally gmpy2. When it is installed, mpmath uses it as its arithmetic back end, which is faster
   at the precisions used here. The scripts also run without it, more slowly.
-- For `rigorous_bound_arb.py` and `verify_dd_tables.py`, python-flint, which provides the Arb ball
-  arithmetic (the run of `rigorous_bound_arb.py` below used python-flint 0.9.0).
-  `rigorous_bound_arb.py` uses mpmath only to find candidate critical points, which the ball
-  arithmetic then proves, and `verify_dd_tables.py` does not use mpmath.
+- For `rigorous_bound_arb.py`, `prove_parameters_arb.py`, and `verify_dd_tables.py`, python-flint,
+  which provides the Arb ball arithmetic (the runs of the first two below used python-flint 0.9.0).
+  `rigorous_bound_arb.py` and `prove_parameters_arb.py` use mpmath only to find candidate critical
+  points, which the ball arithmetic then proves, and `verify_dd_tables.py` does not use mpmath.
 - For the three shell drivers, `bash` and the standard utilities `awk`, `cp`, `cut`, `date`, `grep`,
   `mkdir`, `mv`, `seq`, `tail`, and `xargs`.
 
@@ -35,6 +35,7 @@ as arguments.
 | `dual_certificate.py`    | The dual certificate, evidence that one further atom improves the order |
 | `verify_deltas_csv.py`   | The verifier of the whole-line bounds of `inst/certs/deltas.csv`        |
 | `rigorous_bound_arb.py`  | The proof of the same bounds in ball arithmetic                         |
+| `prove_parameters_arb.py` | The proof of the 100 digits of every stored weight and scale           |
 | `check_interlacing.py`   | Two interlacing checks on the shipped constants across orders           |
 | `verify_dd_tables.py`    | The proof of the data properties behind the rounding bound              |
 | `run_remez_ascent.sh`    | Driver for `remez_ascent.py` followed by `l2_k_high_precision.py`       |
@@ -101,6 +102,23 @@ de la Vallée Poussin inequality, after proving that the mixture with weights no
 alternates at the same points, which holds when the smallest extremum exceeds the defect
 $|1 - \sum_i w_i|$. Every inequality it prints is established by the ball arithmetic and not
 estimated in floating point.
+
+`prove_parameters_arb.py` proves, in the same ball arithmetic, that each stored weight and scale is
+the corresponding parameter of the minimax mixture rounded to 100 significant digits. The minimax
+mixture of order $K$, the $2K$ points at which its error alternates, and the level of the
+alternation solve a system of $4K + 1$ equations, which set the error to plus or minus the level and
+its derivative to zero at each point, and the sum of the weights to one. The script refines the
+stored constants by Newton's method on that system. It then verifies an inclusion of the Krawczyk
+operator on a box around the refined point, with the Jacobian enclosed over the whole box, which
+proves that the system has exactly one solution in the box (Theorem 13.3 of Rump, "Verification
+methods: Rigorous results using floating-point arithmetic", Acta Numerica 19 (2010), 287 to 449,
+<https://doi.org/10.1017/S096249291000005X>). It checks that every point of the box has positive
+weights, increasing positive scales, and increasing positive alternation points. Such a solution is
+the minimax mixture, by the bound on the number of zeros of the derivative of the error, the de la
+Vallée Poussin inequality, and the uniqueness of the minimiser, which the accompanying paper proves.
+Last, the script proves that each stored decimal lies within half a unit of its 100th significant
+digit of its coordinate of that solution, and prints an enclosure of the minimax error. It imports
+`rigorous_bound_arb.py`, which must lie beside it.
 
 `check_interlacing.py` checks, in exact rational arithmetic on the stored decimals, that the scales
 and the cumulative weights of consecutive orders interlace. It then checks at 40 digits that the
@@ -210,6 +228,25 @@ python inst/solver/check_interlacing.py              # orders 1 to 30, ends with
 
 After the recomputation of $K = 12$ above, the staged `minimax_k12.csv` and the first 13 lines of the
 staged `deltas.csv` (the header and orders 1 to 12) are byte-identical to their shipped counterparts.
+
+## Proving the stored digits
+
+```bash
+python inst/solver/prove_parameters_arb.py inst/certs 1 30
+python inst/solver/prove_parameters_arb.py inst/certs_31_50 31 50
+```
+
+The script first prints its command line, the version of python-flint, and the directory of the
+constants. For each order it prints the SHA-256 of the constants file and then one line, with the
+relative radius of the box in which the solution is proved to lie (below $10^{-316}$ at every
+order), an enclosure of the minimax error to 30 digits, the largest distance of a stored constant
+from its coordinate of the solution in units of its 100th significant digit (at most 0.4996 over the
+orders 1 to 50), `every constant correctly rounded: True`, and in brackets the precision, a bound on
+the last Newton step, and the number of enlargements of the box. Its last line is `ALL PROVED`, and
+its exit status is 1 when the inclusion is not proved at some order or a stored digit is not the
+correctly rounded one. With `--values FILE` it writes the enclosure of each minimax error to 120
+digits. On the desktop of the table below, on 5 December 2026 and beside other jobs, the orders 1 to
+30 took 113 s and the orders 31 to 50 took 501 s.
 
 ## Verifying the tables of the evaluation
 

@@ -15,6 +15,15 @@
 #      under 1.2e-19, takes pnorm(), confined to [0, 1.2e-19].
 #   4. Sum. The products with the weight pairs are accumulated as a pair.
 #
+# Before these stages the arguments are reduced to the range of the kernels. A variance above
+# 2^500 is multiplied by the power of four that brings it into (2^498, 2^500], and eta by the
+# square root of that power. The product with the variance is exact, and so is the product with
+# eta unless it falls below 2^-1022, where the last replacement sets it to zero. The argument of
+# every term changes by less than a relative 2^-492, since the one under the square root is
+# then negligible beside s_i^2 v. A reduced |eta| above 2^500 is replaced by 2^500, where every
+# term is below 2^-1000 already, and a nonzero |eta| or v below 2^-500 by zero. The three
+# replacements move the mixture by less than 2^-492 in all.
+#
 # Two kernels perform these stages. The R kernel of this file computes the terms of all the
 # arguments of a block in one pass over vectors, which hold one element for each pair of an
 # argument and an index i. The compiled kernel of src/mixture_dd.c performs the same operations
@@ -33,10 +42,18 @@
 .DD_TAIL_CAP <- 1.2e-19            # above Phi(-9) = 1.1286e-19
 .DD_SERIES <- 8L                   # the series is cut after the term in d^9
 .DD_SIGNS <- c(-1, 1, -1, 1, -1, 1, -1, 1)
-.DD_LARGE <- 2^500                 # the pair arithmetic is used for |eta| and v up to here
+.DD_LARGE <- 2^500                 # the kernels receive |eta| and v up to here
 .DD_SMALL <- 2^-500                # a nonzero |eta| or v below this is taken as zero
 .DD_BLOCK <- 16384L                # the largest number of elements processed in one pass
 .DD_ROUNDING <- 2^-54 + 1.74e-18   # the final rounding and the arithmetic before it
+# The reduction of a variance above 2^500. .DD_STEPS holds 2^500 * 4^(k - 1) for k = 1, ..., 262,
+# the last being 2^1022, and a variance in (.DD_STEPS[k], .DD_STEPS[k + 1]], or above 2^1022
+# when k = 262, is multiplied by .DD_QUARTERS[k] = 4^-k, eta by .DD_HALVES[k] = 2^-k. The tables
+# are built by repeated products with a power of two, which are exact, and so they do not depend
+# on the library routine for powers.
+.DD_STEPS <- .DD_LARGE * cumprod(c(1, rep(4, 261L)))
+.DD_QUARTERS <- cumprod(rep(0.25, 262L))
+.DD_HALVES <- cumprod(rep(0.5, 262L))
 
 # The sum a + b and its exact rounding error.
 .two_sum <- function(a, b) {
@@ -159,9 +176,15 @@
           table[["cdf_hi"]], table[["cdf_lo"]], table[["density"]])
 }
 
-# The mixture in pair arithmetic, for finite eta and v with |eta| <= 2^500 and 0 <= v <= 2^500.
-# A kernel receives -|eta|, v, and the indicator of eta > 0.
+# The mixture in pair arithmetic, for finite eta and finite v >= 0. The arguments are first
+# reduced to the range of the kernels, as the head of this file describes. A kernel receives
+# -|eta|, v, and the indicator of eta > 0.
 .mixture_pairs <- function(eta, v, constants, table, kernel) {
+    k <- findInterval(v, .DD_STEPS, left.open = TRUE)
+    reduced <- k > 0L
+    v <- replace(v, reduced, v[reduced] * .DD_QUARTERS[k[reduced]])
+    eta <- replace(eta, reduced, eta[reduced] * .DD_HALVES[k[reduced]])
+    eta <- pmax(pmin(eta, .DD_LARGE), -.DD_LARGE)
     eta <- replace(eta, abs(eta) < .DD_SMALL, 0)
     v <- replace(v, v < .DD_SMALL, 0)
     kernel(-abs(eta), v, eta > 0, constants, table)
@@ -278,7 +301,7 @@ NULL
     if (method == "direct") {
         return(replace(.mixture_plain(eta, v, constants), negative, NaN))
     }
-    regular <- is.finite(eta) & is.finite(v) & abs(eta) <= .DD_LARGE & v <= .DD_LARGE
+    regular <- is.finite(eta) & is.finite(v)
     kernel <- if (isTRUE(.dd_state[["compiled"]])) .kernel_compiled else .kernel_interpreted
     value <- replace(numeric(n), regular,
                      .mixture_pairs(eta[regular], v[regular], constants, .phi_table, kernel))

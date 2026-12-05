@@ -30,8 +30,8 @@ I(\eta, v) \;\approx\; \sum_{i=1}^K w_i^\star
 \]
 with absolute error bounded by \(\Delta_K^\star\) (certified) in exact
 arithmetic. The package evaluates this sum in double-double arithmetic and
-rounds it to a double once. For finite arguments with \(|\eta| \le 2^{500}\)
-and \(0 \le v \le 2^{500}\) the returned double is within
+rounds it to a double once. For every finite \(\eta\) and every finite
+\(v \ge 0\) the returned double is within
 \(2^{-54} + 1.74 \times 10^{-18}\) of the sum, by a proof that rests on IEEE
 double arithmetic alone, and so within
 \(2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star\) of the integral, which is at

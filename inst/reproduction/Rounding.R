@@ -47,7 +47,25 @@
 ##                               K = 20, 22, and 30 and 1,000,000 at K = 24,
 ##                               which takes about two hours on one core. The
 ##                               captured output beside this script is this run.
+##   Rscript Rounding.R large    the pair evaluation at 10,000 finite arguments
+##                               per order with |eta| or v above 2^500
+##   Rscript Rounding.R large N  the same at N arguments per order. The captured
+##                               output Rounding.large.output.txt is the run
+##                               with N = 100000.
 ## Requires Rmpfr. Runs on one core and writes to stdout alone.
+##
+## Beyond 2^500 the package first reduces the arguments by an exact power of
+## two, and the proved bound covers every finite argument. The designs of the
+## mode "large" are, in equal parts within each chunk,
+##   ratio     v = 2^u with u uniform on [500, 1023.99] and eta / sqrt(v)
+##             uniform on [-9.5, 9.5]
+##   boundary  the same v, and eta / sqrt(v) within a few units in the last
+##             place of a point at which the table row changes
+##   edge      v among the first doubles above 2^500 with eta / 2^250 uniform on
+##             [-9.5, 9.5], a huge |eta| with an ordinary v, and a tiny |eta|
+##             with a huge v
+## The plain and the reflected sums are not formed in this mode. The plain sum
+## overflows there, and the reflected sum is no longer what the package returns.
 ##
 ## R style: 4-space indentation, Map/Reduce/Filter instead of for-loops,
 ## `[[` instead of `$`, base pipe `|>`, functional replacement forms.
@@ -110,6 +128,25 @@ draw_arguments <- function(n, scales) {
     eta_edge <- target * sqrt(1 + s^2 * v_edge) / s * nudge * sample(c(-1, 1), rest, replace = TRUE)
     data.frame(eta = c(spread(v_grid), spread(v_random), eta_edge),
                v = c(v_grid, v_random, v_edge))
+}
+
+## Finite arguments beyond 2^500, for the mode "large".
+draw_large <- function(n) {
+    third <- n %/% 3L
+    rest <- n - 2L * third
+    v_ratio <- 2^runif(third, 500, 1023.99)
+    v_boundary <- 2^runif(third, 500, 1023.99)
+    target <- -(sample(0:576, third, replace = TRUE) + 0.5) / 64
+    nudge <- 1 + sample(-4:4, third, replace = TRUE) * 2^-52
+    eta_boundary <- target * sqrt(v_boundary) * nudge * sample(c(-1, 1), third, replace = TRUE)
+    kind <- sample(3L, rest, replace = TRUE)
+    v_edge <- ifelse(kind == 1L, 2^500 * (1 + sample(1:64, rest, replace = TRUE) * 2^-52),
+              ifelse(kind == 2L, 10^runif(rest, -4, 3), 2^runif(rest, 900, 1023.99)))
+    eta_edge <- ifelse(kind == 1L, runif(rest, -9.5, 9.5) * 2^250,
+                ifelse(kind == 2L, 2^runif(rest, 500, 1023.99), 2^runif(rest, -1000, -100))) *
+        sample(c(-1, 1), rest, replace = TRUE)
+    data.frame(eta = c(runif(third, -9.5, 9.5) * sqrt(v_ratio), eta_boundary, eta_edge),
+               v = c(v_ratio, v_boundary, v_edge))
 }
 
 ## The K-term mixture of the decimal constants at PREC_BITS bits.
@@ -204,8 +241,67 @@ format_row <- function(r) {
             r[["pair_max"]], 100 * r[["pair_share"]])
 }
 
+## The mode "large": the pair evaluation of one order at arguments beyond 2^500.
+measure_large <- function(K, n, seed, reference) {
+    set.seed(seed)
+    sizes <- chunk_sizes(n)
+    seeds <- sample.int(.Machine[["integer.max"]], length(sizes), replace = TRUE)
+    own_reference <- if (K == 30L) reference else read_reference(K)
+    chunk <- function(s, m) {
+        set.seed(s)
+        arguments <- draw_large(m)
+        eta <- arguments[["eta"]]
+        v <- arguments[["v"]]
+        truth <- mixture_exact(reference, eta, v)
+        own <- if (K == 30L) truth else mixture_exact(own_reference, eta, v)
+        pair <- Rmpfr::mpfr(LogisNormIntegral::logistic_normal_integral(eta, v, K), PREC_BITS)
+        rounding <- pmin(abs(own) / 2^53, Rmpfr::mpfr(2^-54, PREC_BITS))
+        c(pair_max = max(Rmpfr::asNumeric(abs(pair - truth))),
+          excess_max = max(Rmpfr::asNumeric(abs(pair - own) - rounding)))
+    }
+    chunks <- Map(chunk, seeds, sizes) |> Reduce(f = rbind) |> matrix(ncol = 2L)
+    delta <- LogisNormIntegral::minimax_error(K)
+    data.frame(K = K, bound = 2^-54 + 2^-59 + delta, n = n, pair_max = max(chunks[, 1L]),
+               excess_max = max(chunks[, 2L]))
+}
+
+main_large <- function(args) {
+    n <- if (length(args) == 0L) DEFAULT_SIZE else suppressWarnings(as.integer(args[[1L]]))
+    if (is.na(n) || n < CHUNK) {
+        stop(sprintf("usage: Rscript Rounding.R large [N], with N an integer of at least %d", CHUNK))
+    }
+    reference <- read_reference()
+    set.seed(MASTER_SEED + 1L)
+    order_seeds <- sample.int(.Machine[["integer.max"]], length(ORDERS), replace = TRUE)
+    rows <- Map(function(K, s) measure_large(K, n, s, reference), ORDERS, order_seeds) |>
+        Reduce(f = rbind)
+    cat("Distance from the integral of the pair evaluation at finite arguments beyond 2^500\n")
+    cat(strrep("=", 78), "\n", sep = "")
+    cat("  Reference: the 30-term mixture at 256 bits, within 1.45e-23 of the integral.\n")
+    cat("  Bound: 2^-54 + 2^-59 + Delta_K, rounded up. Excess: the largest excess of the\n")
+    cat("  distance from the mixture of the same order over the final rounding.\n\n")
+    cat(sprintf("%2s  %-8s  %9s  %8s  %8s\n", "K", "Bound", "Arguments", "Pair", "Excess"))
+    cat(strrep("-", 78), "\n", sep = "")
+    cat(paste(Map(function(i) {
+        r <- rows[i, ]
+        sprintf("%2d  %-8s  %9s  %8.2e  %8.2e", r[["K"]], ceiling_e(r[["bound"]], 3L),
+                formatC(r[["n"]], format = "d", big.mark = ","), r[["pair_max"]], r[["excess_max"]])
+    }, seq_len(nrow(rows))), collapse = "\n"), "\n", sep = "")
+    cat(strrep("-", 78), "\n", sep = "")
+    within <- all(rows[["pair_max"]] + DELTA_30 <= rows[["bound"]]) &&
+        all(rows[["excess_max"]] <= 2^-59)
+    cat(sprintf("Pair evaluation within its bound at every argument: %s\n",
+                if (within) "yes" else "NO"))
+    cat(sprintf("Largest excess: %.2e, against the 2^-59 = %.2e that is proved.\n",
+                max(rows[["excess_max"]]), 2^-59))
+}
+
 main <- function() {
-    sizes <- commandArgs(trailingOnly = TRUE) |> order_sizes()
+    args <- commandArgs(trailingOnly = TRUE)
+    if (length(args) >= 1L && identical(args[[1L]], "large")) {
+        return(main_large(args[-1L]))
+    }
+    sizes <- args |> order_sizes()
     reference <- read_reference()
     set.seed(MASTER_SEED)
     order_seeds <- sample.int(.Machine[["integer.max"]], length(ORDERS), replace = TRUE)

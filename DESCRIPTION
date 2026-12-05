@@ -1,6 +1,6 @@
 Package: LogisNormIntegral
 Title: Certified Minimax Approximation of the Logistic-Normal Integral
-Version: 0.3.1
+Version: 0.3.2
 Authors@R:
     person("Ruijie", "Li", , "ruijie@leefy.net",
            role = c("aut", "cre"))
@@ -10,8 +10,8 @@ Description: Evaluate the logistic-normal integral, the expectation of a
     below a proved bound Delta_K*, which falls from 9.5e-3 at
     K = 1 to 1.5e-23 at K = 30. The mixture is evaluated in double-double
     arithmetic and rounded to a double once, with a proved rounding error of
-    at most 2^-54 + 1.74e-18 for finite arguments of magnitude at most 2^500
-    and a nonnegative variance. The normal-scale-mixture approximation follows
+    at most 2^-54 + 1.74e-18 for every finite argument and nonnegative
+    variance. The normal-scale-mixture approximation follows
     Monahan and Stefanski (1992, ISBN:9780824785871), resting on the exact
     scale-mixture representation of the logistic distribution given by Andrews
     and Mallows (1974) <doi:10.1111/j.2517-6161.1974.tb00989.x> and Stefanski

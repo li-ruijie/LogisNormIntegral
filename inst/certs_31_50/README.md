@@ -84,5 +84,13 @@ python inst/solver/rigorous_bound_arb.py inst/certs_31_50 31 50 --deltas inst/ce
 ```
 
 The first command recomputes every bound of `deltas.csv` at `mp.dps = 140`, as a floating-point
-check. The second proves every bound in ball arithmetic and ends with `ALL PROVED`. The
-requirements of both are listed in `inst/solver/README.md`.
+check. The second proves every bound in ball arithmetic and ends with `ALL PROVED`. A third
+command,
+
+```bash
+python inst/solver/prove_parameters_arb.py inst/certs_31_50 31 50
+```
+
+proves in ball arithmetic that every weight and scale of this directory is the corresponding
+parameter of the minimax mixture rounded to 100 significant digits. The requirements of all three
+are listed in `inst/solver/README.md`.

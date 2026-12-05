@@ -104,7 +104,8 @@ static inline double phi_increment(double x, double d) {
 }
 
 /* The mixture at (eta, v) for eta <= 0, and one minus it where `positive` is true. Each of
- * eta and v is zero or of magnitude between 2^-500 and 2^500, which the caller ensures. */
+ * eta and v is zero or of magnitude between 2^-500 and 2^500, which the caller ensures by
+ * reducing the arguments first (.mixture_pairs() in R/mixture_dd.R). */
 SEXP C_mixture_dd(SEXP eta_, SEXP v_, SEXP positive_, SEXP weight_hi_, SEXP weight_lo_,
                   SEXP scale_hi_, SEXP scale_lo_, SEXP square_hi_, SEXP square_lo_, SEXP cdf_hi_,
                   SEXP cdf_lo_, SEXP density_) {

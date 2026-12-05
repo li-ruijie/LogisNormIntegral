@@ -22,7 +22,10 @@ below names the script for every table and figure.
   mixture of its own order over the final rounding, against the proved $2^{-59}$,
   and it ends with the argument at which the reflected sum is
   $3.52 \times 10^{-16}$ from the integral. Output: `Rounding.output.txt`, from
-  the run `Rscript Rounding.R full`.
+  the run `Rscript Rounding.R full`. With the argument `large` the script checks
+  the pair evaluation alone at finite arguments with $|\eta|$ or $v$ above
+  $2^{500}$, which the package first reduces by an exact power of two. Output:
+  `Rounding.large.output.txt`, from the run `Rscript Rounding.R large 100000`.
 - `Figures.R`: the data of the two figures, the error of the $K = 5$ mixture with
   its ten extrema and the error magnitudes of the mixtures of orders 1 to 11 at
   256 bits, written to `tempdir()` as `fig-equiosc.dat`, `fig-equiosc-ext.dat`,
@@ -56,6 +59,16 @@ below names the script for every table and figure.
   rare-outcome closed form of Valeri and VanderWeele (2013). The regimes are the
   three of `Example1.R` and two with a rare outcome, one at the same mediator
   coefficients and one at half of them. Output: `Coverage.output.txt`.
+- `MediationPackage.R`: the natural indirect effect averaged over the sample, by
+  the mixture and by `mediate()` of the R package `mediation`, on the three data
+  sets of `Example1.R` with 10,000 draws. For every individual the mixture
+  evaluates the two integrals at the same parameter draws, where `mediate()`
+  draws one value of the mediator. A third row is the mixture with the error
+  variance of the mediator model held at its estimate, as `mediate()` holds it,
+  which separates the effect of that choice from the Monte Carlo error of the
+  single draws. The script prints the three estimates and intervals, their
+  spread over ten seeds, the ratios of the mean widths, and the times.
+  Output: `MediationPackage.output.txt`.
 - `Trapezoid.R`: the explicit mixture beside the remark on the rate. The
   trapezoidal rule in $\log s$ applied to the mixing integral, with its weights
   divided by their sum, is a $K$-term mixture. For $K = 2, \dots, 14$ the script
@@ -113,6 +126,8 @@ In the order in which they appear in the paper:
   core. `Rounding.output.txt` is the output of that run. Without an argument the
   script draws 10,000 arguments for each order, the first 10,000 of the full run,
   so its largest errors are smaller.
+- The check of the rounding bound at arguments beyond $2^{500}$ reported in the
+  text: `Rounding.R`, run as `Rscript Rounding.R large 100000`.
 - The table of the rare-outcome closed form against the exact odds ratio, by $v$
   and by the outcome probability: `Example1.R`.
 - The values for the two public data sets reported in the text: `PublicData.R`.
@@ -130,6 +145,8 @@ In the order in which they appear in the paper:
   `Coverage.R`.
 - The uniform errors of the trapezoidal mixture in the remark on the rate:
   `Trapezoid.R`.
+- The comparison with `mediate()` of the package `mediation` reported in the
+  text: `MediationPackage.R`.
 - The table of the method comparison for the natural indirect effect:
   `Example1.R`.
 
@@ -148,8 +165,9 @@ Rscript Quadrature.R
 Rscript RandomIntercept.R
 ```
 
-`Rscript Rounding.R N` draws `N` arguments for each order, and
-`Rscript Rounding.R full` draws the sizes of the table of the paper.
+`Rscript Rounding.R N` draws `N` arguments for each order,
+`Rscript Rounding.R full` draws the sizes of the table of the paper, and
+`Rscript Rounding.R large N` draws `N` arguments beyond $2^{500}$ for each order.
 
 `PirjolTiming.R` additionally needs a clone of the upstream
 [`dan-pirjol/logisticNormal`](https://github.com/dan-pirjol/logisticNormal)
@@ -196,7 +214,8 @@ this directory use the base pipe and need R 4.1.0 or later. `Coverage.R`, `Examp
 `Example1.R` additionally needs `statmod` (Gauss-Hermite cross-check of the ground-truth integral), and
 optionally the cloned upstream `logisticNormal` sources for its pointwise rows.
 `PublicData.R` needs the CRAN packages `faraway` and `mediation`, which it reads
-for their data alone. `Quadrature.R` needs `statmod`, and `RandomIntercept.R` needs
+for their data alone, and `MediationPackage.R` needs `mediation` for its function
+`mediate()`. `Quadrature.R` needs `statmod`, and `RandomIntercept.R` needs
 `lme4` and `statmod`, with `HSAUR3`, `geepack`, `MASS`, and `mlmRev` for their data.
 `PirjolTiming.R` uses base R, the installed package, the shipped $K = 11$
 certificate, and the cloned upstream sources named above. Running the eight package-using scripts from a

@@ -37,6 +37,26 @@ test_that("each kernel is within the proved arithmetic bound of the reference va
     }, list(compiled, interpreted), c("compiled", "interpreted")))
 })
 
+test_that("the reduction of huge arguments is by exact powers of two", {
+    steps <- LogisNormIntegral:::.DD_STEPS
+    quarters <- LogisNormIntegral:::.DD_QUARTERS
+    halves <- LogisNormIntegral:::.DD_HALVES
+    expect_identical(steps[1L], 2^500)
+    expect_identical(steps[-1L] / steps[-length(steps)], rep(4, length(steps) - 1L))
+    expect_true(is.finite(steps[length(steps)]) && steps[length(steps)] * 4 == Inf)
+    expect_identical(halves * halves, quarters)
+    expect_identical(quarters[1L], 0.25)
+    expect_identical(quarters[-1L] / quarters[-length(quarters)], rep(0.25, length(quarters) - 1L))
+    # Every reduced variance lies in (2^498, 2^500], and the reduction is undone exactly.
+    set.seed(6489L)
+    v <- c(2^500 * (1 + 2^-52), 2^501, .Machine[["double.xmax"]], 2^runif(2000L, 500, 1023.99))
+    k <- findInterval(v, steps, left.open = TRUE)
+    reduced <- v * quarters[k]
+    expect_true(all(k >= 1L & reduced > 2^498 & reduced <= 2^500))
+    expect_identical(reduced / quarters[k], v)
+    expect_identical(findInterval(c(0, 1, 2^500), steps, left.open = TRUE), c(0L, 0L, 0L))
+})
+
 test_that("the two kernels return the same doubles", {
     skip_on_cran()
     skip_if_not(LogisNormIntegral:::.dd_state[["compiled"]])
@@ -50,8 +70,13 @@ test_that("the two kernels return the same doubles", {
         target <- -(sample(0:577, n, replace = TRUE) + 0.5) / 64
         eta_edge <- target * sqrt(1 + scale^2 * v_edge) / scale * sample(c(-1, 1), n, TRUE) *
             (1 + sample(-3:3, n, replace = TRUE) * 2^-52)
-        eta <- c(rnorm(n, sd = 6), runif(n, -40, 40), eta_edge, 0, 2^-600, -2^400, 2^500)
-        v <- c(rexp(n, 0.4), 10^runif(n, -6, 4), v_edge, 0, 2^-600, 2^400, 2^500)
+        # Finite arguments beyond 2^500, with eta / sqrt(v) between -9 and 9.
+        v_large <- 2^runif(200L, 500, 1023.9)
+        eta_large <- runif(200L, -9, 9) * sqrt(v_large)
+        eta <- c(rnorm(n, sd = 6), runif(n, -40, 40), eta_edge, eta_large,
+                 0, 2^-600, -2^400, 2^500, -2^900, 2^-300)
+        v <- c(rexp(n, 0.4), 10^runif(n, -6, 4), v_edge, v_large,
+               0, 2^-600, 2^400, 2^500, 2^300, 2^1000)
         expect_identical(compiled(eta, v, K), interpreted(eta, v, K), info = paste("K =", K))
     }, c(1L, 11L, 20L, 24L, 30L)))
 })

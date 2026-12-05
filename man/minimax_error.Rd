@@ -39,8 +39,8 @@ argument.
 \item \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}
 (\code{rounding = TRUE}) bounds the error of the double that
 \code{\link[=logistic_normal_integral]{logistic_normal_integral()}} and \code{\link[=phi_minimax_mixture]{phi_minimax_mixture()}} return, for
-finite arguments with \eqn{|\eta| \le 2^{500}} and
-\eqn{0 \le v \le 2^{500}}. The proof assumes IEEE 754 double arithmetic
+every finite \eqn{\eta} and every finite \eqn{v \ge 0}. The proof
+assumes IEEE 754 double arithmetic
 with rounding to nearest, no wider intermediate precision, and no fusing
 of a multiplication with an addition.
 }
