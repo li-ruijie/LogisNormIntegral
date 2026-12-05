@@ -179,8 +179,20 @@ def check_proof_constants(certs):
     ok &= per_term <= Fraction(92, 100) * ARITHMETIC_BOUND
     # Everything before the final rounding, with the bound 0.92 * 2^-59 for each term.
     epsilon_phi = Fraction(92, 100) * ARITHMETIC_BOUND
+    # The reduction of the arguments. A variance above 2^500 is scaled into (2^498, 2^500], which
+    # lowers each argument of Phi by a relative theta <= 1 / (s^2 2^498). A reduced |eta| above
+    # 2^500 is replaced by 2^500, where every argument is beyond 2^249 and every term below
+    # 2^-1000. A nonzero |eta| or v below 2^-500 is replaced by zero, which moves the mixture by
+    # 2^-499 at most.
+    s_least = Fraction(13, 100)
+    theta = 1 / (s_least ** 2 * 2 ** 498)
+    scaling = theta / (1 - theta) * Fraction(24198, 10 ** 5) * (1 + Fraction(1, 10 ** 99))
+    ok &= Fraction(2 ** 1000) >= 2 ** 498 * (1 / s_least ** 2 + 2 ** 500)
+    ok &= bool((-(arb(2) ** 498) / 2).exp() < arb(2) ** -1000)
+    reduction = scaling + 2 * Fraction(1, 2 ** 1000) * (1 + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 499)
+    ok &= reduction <= Fraction(1, 2 ** 492)
     total = (1 + U) * (epsilon_phi * (1 + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 95) + 20 * U * U
-                       + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 499) * (1 + U)
+                       + Fraction(1, 10 ** 99)) + Fraction(1, 2 ** 492) * (1 + U)
     ok &= total + Fraction(1, 10 ** 99) <= Fraction(9201, 10000) * ARITHMETIC_BOUND
     ok &= ARITHMETIC_BOUND < Fraction(174, 10 ** 20)
     # The pair arithmetic of the products and of the accumulation, in units of u^2.

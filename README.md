@@ -32,7 +32,7 @@ recomputed at each call.
 
 **The guarantee on the returned value.** `logistic_normal_integral()` and
 `phi_minimax_mixture()` evaluate the mixture in double-double arithmetic and round it to a
-double once. For finite arguments with |eta| <= 2^500 and 0 <= v <= 2^500, the returned
+double once. For every finite eta and every finite v >= 0, the returned
 double is within 2^-54 + 1.74e-18 of the mixture of the stored constants, by a proof that
 rests on IEEE double arithmetic alone, and so within 2^-54 + 1.74e-18 + Delta_K\* of the
 integral. At the default order K = 24 that total is at most 5.73e-17, and
@@ -86,7 +86,7 @@ Install a tagged source release straight from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("li-ruijie/LogisNormIntegral@v0.3.1")
+remotes::install_github("li-ruijie/LogisNormIntegral@v0.3.2")
 ```
 
 Every [release](https://github.com/li-ruijie/LogisNormIntegral/releases) also carries the
@@ -95,7 +95,7 @@ the C compiler named above:
 
 ```r
 install.packages(
-  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.3.1/LogisNormIntegral_0.3.1.tar.gz",
+  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.3.2/LogisNormIntegral_0.3.2.tar.gz",
   repos = NULL, type = "source")
 ```
 
@@ -210,10 +210,12 @@ message says so. If
 neither passes, the startup message says that the proved rounding bound does not hold on
 that platform.
 
-The proof covers finite arguments with |eta| <= 2^500 and 0 <= v <= 2^500. Outside that
-range the functions return the reflected sum with no proved bound. It gives the limit at
-such arguments, so that `logistic_normal_integral(-1e308, 1e308)` is 0 and an infinite eta
-gives exactly 0 or 1, while an infinite eta with an infinite v gives `NaN`. A negative v is
+The proof covers every finite eta and every finite v >= 0. Arguments beyond 2^500 in
+magnitude are first reduced by an exact power of two, which moves the mixture by less than
+2^-492, so that `logistic_normal_integral(-1e308, 1e308)` is 0. For a non-finite argument
+the functions return the reflected sum with no proved bound. It gives the limit there, so
+that an infinite eta gives exactly 0 or 1, while an infinite eta with an infinite v gives
+`NaN`. A negative v is
 not a variance, and `logistic_normal_integral()` returns `NaN` there with one warning for
 the call.
 

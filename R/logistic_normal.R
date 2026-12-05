@@ -63,8 +63,8 @@
 #' \eqn{\Lambda(z)} for [phi_minimax_mixture()]), the number that
 #' `minimax_error(K, rounding = TRUE)` returns. This total is at
 #' most \eqn{5.73 \times 10^{-17}} at the default order K = 24, and the
-#' guarantee holds for finite arguments with \eqn{|\eta| \le 2^{500}} and
-#' \eqn{0 \le v \le 2^{500}}.
+#' guarantee holds for every finite \eqn{\eta} and every finite
+#' \eqn{v \ge 0}.
 #'
 #' The mixture is evaluated in double-double arithmetic, every intermediate
 #' quantity being carried as the unevaluated sum of two doubles, with the normal
@@ -96,15 +96,25 @@
 #' in `inst/certs/dd_constants.csv` and `inst/certs/phi_table.csv`, and the
 #' proof is given in the accompanying paper.
 #'
-#' Outside that range, for a non-finite argument or for
-#' \eqn{|\eta| > 2^{500}} or \eqn{v > 2^{500}}, the functions return the
+#' Arguments beyond \eqn{2^{500}} in magnitude are first reduced. A variance
+#' above \eqn{2^{500}} is multiplied by the power of four that brings it into
+#' \eqn{(2^{498}, 2^{500}]}, and \eqn{\eta} by the square root of that
+#' power. Both products are exact, unless the one with \eqn{\eta} falls
+#' below \eqn{2^{-1022}}, where it is taken as zero. An \eqn{|\eta|} still
+#' above \eqn{2^{500}} is then replaced by \eqn{2^{500}}. The reduction moves
+#' the mixture by less than \eqn{2^{-492}}, which the bound includes, so that
+#' `logistic_normal_integral(-1e308, 1e308)` is 0 and
+#' `logistic_normal_integral(2^501, 2^1002)` is within the bound of
+#' \eqn{\Phi(1)}.
+#'
+#' For a non-finite argument the functions return the
 #' reflected sum of the products
 #' \eqn{w_i \Phi(s_i \eta / \sqrt{1 + s_i^2 v})}, formed in double precision
 #' with `pnorm()` at \eqn{-|\eta|} and subtracted from one for
 #' \eqn{\eta > 0}, and no bound is proved for that value. The sum gives the
-#' limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta}, 1/2 up
-#' to rounding for a finite \eqn{\eta} with an infinite \eqn{v}, and 0 for
-#' `logistic_normal_integral(-1e308, 1e308)`. An infinite \eqn{\eta} with an
+#' limit at such arguments, exactly 0 or 1 for an infinite \eqn{\eta} and 1/2
+#' up to rounding for a finite \eqn{\eta} with an infinite \eqn{v}. An
+#' infinite \eqn{\eta} with an
 #' infinite \eqn{v} gives `NaN`, since the integral has no limit there, and a
 #' missing argument gives `NA`. A negative `v` is not a variance, and
 #' [logistic_normal_integral()] returns `NaN` at every such element, with one
@@ -222,7 +232,7 @@ NULL
 #' \eqn{\Delta \le 4.795 \times 10^{-20}}.
 #'
 #' The sum is evaluated in double-double arithmetic and rounded to a double
-#' once. For finite `z` with \eqn{|z| \le 2^{500}} the returned value is within
+#' once. For every finite `z` the returned value is within
 #' \eqn{2^{-54} + 1.74 \times 10^{-18}} of the mixture of the stored constants,
 #' by a proof that rests on IEEE double arithmetic alone, and so within
 #' `minimax_error(K, rounding = TRUE)` of the logistic distribution function
@@ -268,17 +278,17 @@ phi_minimax_mixture <- function(z, K = 24L, method = c("double-double", "direct"
 #' `minimax_error()`.
 #'
 #' The mixture is evaluated in double-double arithmetic and rounded to a double
-#' once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
-#' \eqn{0 \le v \le 2^{500}}, the returned double is within
+#' once. For every finite \eqn{\eta} and every finite \eqn{v \ge 0}, the
+#' returned double is within
 #' \eqn{\min(2^{-53} \widehat{I}_K, 2^{-54}) + 2^{-59}} of
 #' \eqn{\widehat{I}_K(\eta, v)}, by a proof that rests on IEEE double
 #' arithmetic alone, so it is within
 #' \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral, the
 #' value of `minimax_error(K, rounding = TRUE)`. That total is at most
-#' \eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
-#' bound is proved. The section on the returned double in [logistic_normal]
-#' gives the details, including the values returned at infinite, huge, and
-#' missing arguments.
+#' \eqn{5.73 \times 10^{-17}} at the default K = 24. For a non-finite
+#' argument no bound is proved. The section on the returned double in
+#' [logistic_normal] gives the details, including the values returned at
+#' infinite and missing arguments.
 #'
 #' The bound is absolute, and a small value of the integral can lose all its
 #' relative accuracy. With `relative = TRUE` the small values are evaluated
@@ -451,8 +461,8 @@ logistic_normal_integral <- function(eta, v, K = 24L, relative = FALSE,
 #'   \item \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star}
 #'     (`rounding = TRUE`) bounds the error of the double that
 #'     [logistic_normal_integral()] and [phi_minimax_mixture()] return, for
-#'     finite arguments with \eqn{|\eta| \le 2^{500}} and
-#'     \eqn{0 \le v \le 2^{500}}. The proof assumes IEEE 754 double arithmetic
+#'     every finite \eqn{\eta} and every finite \eqn{v \ge 0}. The proof
+#'     assumes IEEE 754 double arithmetic
 #'     with rounding to nearest, no wider intermediate precision, and no fusing
 #'     of a multiplication with an addition.
 #' }

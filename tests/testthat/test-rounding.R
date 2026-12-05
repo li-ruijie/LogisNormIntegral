@@ -35,6 +35,27 @@ test_that("the result is the reference rounded to a double, up to the proved ari
     expect_lte(max(unlist(results)), 2^-54 + ARITHMETIC_BOUND)
 })
 
+test_that("the bound holds at finite arguments beyond 2^500", {
+    # The references of mixture_reference_large.csv, at arguments that the evaluation first
+    # reduces by a power of two.
+    large <- read.csv(test_path("fixtures", "mixture_reference_large.csv"),
+                      colClasses = "character")
+    K <- as.integer(large[["K"]])
+    number <- function(column) as.numeric(large[[column]])
+    eta <- number("eta")
+    v <- number("v")
+    hi <- number("value_hi")
+    lo <- number("value_lo")
+    expect_true(all(is.finite(eta) & is.finite(v)) && any(v > 2^1000) && any(abs(eta) > 2^1000))
+    invisible(Map(function(k) {
+        rows <- K == k
+        value <- logistic_normal_integral(eta[rows], v[rows], K = k)
+        error <- abs((value - hi[rows]) - lo[rows])
+        allowed <- pmin(2^-53 * abs(hi[rows]), 2^-54) + ARITHMETIC_BOUND
+        expect_true(all(error <= allowed), info = paste("K =", k))
+    }, unique(K)))
+})
+
 test_that("the total bound holds against the logistic function at v = 0", {
     z <- c(seq(-40, 40, by = 0.37), 0)
     exact_minus <- function(value) {
@@ -106,7 +127,7 @@ test_that("arguments recycle, keep their attributes, and propagate missing value
     expect_identical(logistic_normal_integral(1L, 2L), logistic_normal_integral(1, 2))
 })
 
-test_that("arguments outside the proved range fall back on the reflected sum", {
+test_that("non-finite arguments take the reflected sum and give the limits", {
     expect_identical(logistic_normal_integral(c(-Inf, Inf), 1), c(0, 1))
     expect_equal(logistic_normal_integral(3, Inf), 0.5, tolerance = 1e-15)
     expect_equal(logistic_normal_integral(2^501, 2^1002), 0.841344746068543, tolerance = 1e-13)

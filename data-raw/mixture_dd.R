@@ -6,6 +6,7 @@
 ##         inst/certs/dd_constants.csv
 ##         inst/certs/phi_table.csv
 ##         tests/testthat/fixtures/mixture_reference.csv
+##         tests/testthat/fixtures/mixture_reference_large.csv
 ##
 ## A double-double pair (hi, lo) represents the real number hi + lo, where hi is the value rounded
 ## to the nearest double and lo is the remainder rounded to the nearest double. Every pair here is
@@ -18,6 +19,9 @@
 ##                    density phi(x) rounded to the nearest double.
 ## mixture_reference.csv   the pair of the mixture sum_i w_i Phi(s_i eta / sqrt(1 + s_i^2 v)) of
 ##                    the exact decimal constants, at chosen orders and arguments.
+## mixture_reference_large.csv   the same pair at finite arguments with |eta| or v above 2^500,
+##                    which the evaluation first reduces by a power of two. These rows are
+##                    for the tests alone and are not part of .dd_selftest.
 
 suppressPackageStartupMessages(library(Rmpfr))
 
@@ -89,6 +93,22 @@ reference_arguments <- function() {
     rbind(random, special)
 }
 
+# Finite arguments beyond 2^500. The random rows place eta / sqrt(v) between -9 and 9, and the
+# special rows cover the first doubles above 2^500, even and odd exponents, the largest double,
+# and arguments whose mixture is 0, 1 / 2, or 1 to every digit of a double.
+large_arguments <- function() {
+    set.seed(MASTER_SEED + 1L)
+    v <- 2^runif(24L, 500, 1023.9)
+    random <- data.frame(eta = runif(24L, -9, 9) * sqrt(v), v = v)
+    top <- .Machine[["double.xmax"]]
+    special <- data.frame(
+        eta = c(-2^250, -2.5 * 2^250, 8.99 * 2^250, -2^251, 3 * 2^300, -3.7 * 2^511, 2^501, -2^501,
+                2^1000, -2^1000, 2^700, -top, top, 2^-300, 0, -2^600, 1),
+        v = c(2^500 * (1 + 2^-52), 2^501, 2^502, 2^503, 2^600, top, 1, 0,
+              2^400, 2^500, top, top, top, 2^1000, top, 2^1001, 2^600))
+    rbind(random, special)
+}
+
 reference_rows <- function(K, arguments) {
     value <- as_pair(mixture_exact(K, arguments[["eta"]], arguments[["v"]]))
     data.frame(K = K, eta = hex(arguments[["eta"]]), v = hex(arguments[["v"]]),
@@ -123,6 +143,11 @@ main <- function() {
     dir.create(fixtures, recursive = TRUE, showWarnings = FALSE)
     write.csv(reference, file.path(fixtures, "mixture_reference.csv"), row.names = FALSE,
               quote = FALSE)
+    large <- large_arguments()
+    Map(function(K) reference_rows(K, large), REFERENCE_ORDERS) |>
+        Reduce(f = rbind) |>
+        write.csv(file.path(fixtures, "mixture_reference_large.csv"), row.names = FALSE,
+                  quote = FALSE)
     cat("orders:", length(constants), " table rows:", length(table[["density"]]),
         " reference rows:", nrow(arguments) * length(REFERENCE_ORDERS), "\n")
 }

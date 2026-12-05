@@ -86,6 +86,9 @@ digits. At every order they come from Newton equioscillation solves at
 $K = 1, \dots, 11$ and $4.7 \times 10^{-161}$ for $K = 12, \dots, 30$. For
 $K = 12, \dots, 30$ every stored weight and scale equals the exchange solution
 of the solver, which is known to more than 150 digits, rounded to 100 digits.
+`inst/solver/prove_parameters_arb.py` proves in Arb ball arithmetic, at every
+order, that each stored weight and scale is the corresponding parameter of the
+minimax mixture rounded to 100 significant digits.
 
 The files of orders 4 and 11 distributed before version 0.3.0 came from solves
 at `mp.dps = 115` that stopped one Newton step early, with residuals of

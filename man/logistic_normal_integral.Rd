@@ -58,17 +58,17 @@ where \eqn{\Delta_K^\star} is the proved bound returned by
 \code{minimax_error()}.
 
 The mixture is evaluated in double-double arithmetic and rounded to a double
-once. For finite arguments with \eqn{|\eta| \le 2^{500}} and
-\eqn{0 \le v \le 2^{500}}, the returned double is within
+once. For every finite \eqn{\eta} and every finite \eqn{v \ge 0}, the
+returned double is within
 \eqn{\min(2^{-53} \widehat{I}_K, 2^{-54}) + 2^{-59}} of
 \eqn{\widehat{I}_K(\eta, v)}, by a proof that rests on IEEE double
 arithmetic alone, so it is within
 \eqn{2^{-54} + 1.74 \times 10^{-18} + \Delta_K^\star} of the integral, the
 value of \code{minimax_error(K, rounding = TRUE)}. That total is at most
-\eqn{5.73 \times 10^{-17}} at the default K = 24. Outside that range no
-bound is proved. The section on the returned double in \link{logistic_normal}
-gives the details, including the values returned at infinite, huge, and
-missing arguments.
+\eqn{5.73 \times 10^{-17}} at the default K = 24. For a non-finite
+argument no bound is proved. The section on the returned double in
+\link{logistic_normal} gives the details, including the values returned at
+infinite and missing arguments.
 
 The bound is absolute, and a small value of the integral can lose all its
 relative accuracy. With \code{relative = TRUE} the small values are evaluated
