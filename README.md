@@ -86,7 +86,7 @@ Install a tagged source release straight from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("li-ruijie/LogisNormIntegral@v0.3.2")
+remotes::install_github("li-ruijie/LogisNormIntegral@v0.3.3")
 ```
 
 Every [release](https://github.com/li-ruijie/LogisNormIntegral/releases) also carries the
@@ -95,7 +95,7 @@ the C compiler named above:
 
 ```r
 install.packages(
-  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.3.2/LogisNormIntegral_0.3.2.tar.gz",
+  "https://github.com/li-ruijie/LogisNormIntegral/releases/download/v0.3.3/LogisNormIntegral_0.3.3.tar.gz",
   repos = NULL, type = "source")
 ```
 
