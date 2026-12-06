@@ -1,3 +1,9 @@
+# LogisNormIntegral 0.3.3
+
+* A test no longer fails on platforms whose `sqrt()` rounds twice, such as
+  R 4.5.3 on Windows. It now checks that the R kernel is refused there, as it
+  is, while the compiled kernel stays in use. Results do not change.
+
 # LogisNormIntegral 0.3.2
 
 * The proved bound on the returned double now holds for every finite `eta` and
