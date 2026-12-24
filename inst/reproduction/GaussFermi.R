@@ -144,7 +144,8 @@ main <- function() {
     save <- function(table, name) {
         if (length(args) >= 1L) write.csv(table, file.path(args[[1L]], name), row.names = FALSE)
     }
-    options(width = 220, max.print = 10000L)
+    old_options <- options(width = 220, max.print = 10000L)
+    on.exit(options(old_options))
 
     points <- expand.grid(eta = c(1, 3), v = c(1, 9, 25))
     series <- Map(series_point, points[["eta"]], points[["v"]]) |> Reduce(f = rbind)

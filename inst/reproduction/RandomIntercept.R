@@ -153,7 +153,7 @@ cat("  v is the fitted variance of the random intercept. Each evaluator column i
 cat("  the largest absolute error over the fixed-effect linear predictors of the\n")
 cat("  fit, against adaptive quadrature. The column 'reference' is the largest\n")
 cat("  difference between that quadrature and a 500-node Gauss-Hermite rule.\n\n")
-options(width = 200)
+old_options <- options(width = 200)
 ## Errors to two significant digits, rounded here from full precision.
 error_cols <- c("reference", names(evaluators))
 shown      <- Reduce(function(d, name) set_col(d, name, signif(d[[name]], 2L)), error_cols, results)
@@ -181,4 +181,5 @@ print(`dimnames<-`(arms, list(levels(toenail[["treatment"]]), paste0("month_", m
 cat("\nRelative error of each contrast, in per cent:\n\n")
 print(round(100 * sweep(table[-1L, , drop = FALSE], 2L, table[1L, ], function(x, r) x / r - 1), 3L))
 
+options(old_options)
 invisible(results)
