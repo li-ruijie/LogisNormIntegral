@@ -100,7 +100,7 @@ cat("=========================================================================\n
 cat("  Largest absolute error over 801 values of eta in [-10, 10], against\n")
 cat("  adaptive quadrature. 'reference' is the largest difference between that\n")
 cat("  quadrature and a 500-node Gauss-Hermite rule.\n\n")
-options(width = 200)
+old_options <- options(width = 200)
 print(`rownames<-`(signif(errors, 2L), NULL))
 
 ## The smallest Gauss-Hermite rule whose error is at most the certified K = 11
@@ -125,4 +125,5 @@ timing <- mapply(function(f) {
 cat("\nSeconds for one million evaluations (median of five):\n\n")
 print(round(timing, 2L))
 
+options(old_options)
 invisible(errors)

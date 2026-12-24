@@ -24,7 +24,7 @@ if (!requireNamespace("LogisNormIntegral", quietly = TRUE)) {
 }
 
 ## Keep the printed table in one block regardless of the console defaults.
-options(width = 120L, max.print = 10000L)
+old_options <- options(width = 120L, max.print = 10000L)
 
 ## The bounds as the decimal text of the two files. as.numeric() does not round
 ## a string of 100 digits correctly, so the displayed figures are rounded from
@@ -104,3 +104,5 @@ cat("The allowed distance, rounded up, is minimax_error(K, rounding = TRUE) + 2 
 cat("proved bound on the returned double and an allowance of two units of 2^-53 for the rounding\n")
 cat("of plogis(). From K = 13 on the grid maximum exceeds Delta_K by the rounding of the two\n")
 cat("doubles compared, and from K = 19 on it measures that rounding alone.\n")
+
+options(old_options)
